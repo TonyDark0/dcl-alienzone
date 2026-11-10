@@ -2,13 +2,13 @@
 
 Decentraland Creator Success — working V0 application GDD. Updated **2026-10-31** to the implemented **v6.2 running-tag** rules. This replaces the former seated-pass design; sitting remains only in the introduction. Detailed rules: [Game Rules](../docs/GAME_RULES.md) and [Round Powers and Loadouts](../docs/ROUND_POWERS_AND_LOADOUTS.md).
 
-| Field                   | Current status                                                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public experience title | DCL Alienzone. Owner IP/content-rights declaration and title clearance: pending confirmation.                                                                                   |
-| Creator / repository    | TonyDark0 — [dcl-alienzone](https://github.com/TonyDark0/dcl-alienzone). Formal studio name and Discord/email: pending.                                                         |
-| Target                  | Decentraland World linked to the owner's DCL NAME. Exact NAME, verified visit URL and public deployment evidence: pending. A hypothetical deployment is not a verified release. |
-| Platforms               | Native desktop and mobile Explorer; mobile-first controls are implemented, hardware acceptance is pending.                                                                      |
-| Application stage       | V0 proposed, not awarded or agreed. See [readiness](STUDIO_READINESS.md) for prerequisites that remain open.                                                                    |
+| Field                   | Current status                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Public experience title | DCL Alienzone. Owner IP/content-rights declaration and title clearance: pending confirmation.                                                                            |
+| Creator / repository    | TonyDark0 — [dcl-alienzone](https://github.com/TonyDark0/dcl-alienzone). Formal studio name and Discord/email: pending.                                                  |
+| Target                  | [Alienzone on Mainnet](https://decentraland.org/jump?realm=alienzone.dcl.eth), smoke-tested by the owner. Multi-human, mobile and persistence validation remain pending. |
+| Platforms               | Native desktop and mobile Explorer; mobile-first controls are implemented, hardware acceptance is pending.                                                               |
+| Application stage       | V0 proposed, not awarded or agreed. See [readiness](STUDIO_READINESS.md) for prerequisites that remain open.                                                             |
 
 ## 0. TL;DR
 

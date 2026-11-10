@@ -12,7 +12,7 @@ A baby alien escaped from an egg aboard a spaceship. Astronauts pass it before t
 
 ## Play / Creator Success review
 
-**Public test World: TBD — not deployed.** The owner must supply the exact DCL NAME and authorize deployment. This repository is not a live game URL. Replace this status with the verified visit link after publishing and testing the World.
+**Mainnet World:** [Play DCL Alienzone](https://decentraland.org/jump?realm=alienzone.dcl.eth) (`alienzone.dcl.eth`), published through Creator Hub and smoke-tested by the owner.
 
 - [Game Design Document](design/gdd.md): current v6.2 running-tag mechanics, test questions and honest evidence gaps at the required `/design/gdd.md` path.
 - [Application readiness](design/STUDIO_READINESS.md): evidence and remaining requirements.
@@ -105,6 +105,6 @@ Project code is [MIT licensed](LICENSE); third-party material retains its own li
 
 ## Deployment status
 
-The approved scene remains **3×2 parcels (48×32m)**, with the revised 30×15m movement area centered on the existing room, using Decentraland's authoritative server and Scene Storage rather than a separately hosted backend. `scene.json` intentionally has no invented `worldConfiguration.name`. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+The approved scene remains **3×2 parcels (48×32m)**, with the revised 30×15m movement area centered on the existing room, using Decentraland's authoritative server and Scene Storage rather than a separately hosted backend. `scene.json` targets `alienzone.dcl.eth`. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 Publishing this repository does not deploy the World or submit the application. Before applying, add a real test-World link, confirm applicant/contact and content-rights declarations, and review the readiness checklist.

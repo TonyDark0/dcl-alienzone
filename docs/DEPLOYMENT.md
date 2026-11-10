@@ -45,4 +45,12 @@ The exact DCL NAME must be supplied by the owner. Never invent it.
 
 No external server or paid service is required.
 
-After successful deployment, put the **actual verified visit link** in README and `design/gdd.md`. Repository publication does not deploy a World or submit the Creator Success application. Review [`design/STUDIO_READINESS.md`](../design/STUDIO_READINESS.md) before applying.
+Production: [alienzone.dcl.eth](https://decentraland.org/jump?realm=alienzone.dcl.eth). The owner smoke-tested the first Creator Hub release.
+
+## Releases from GitHub
+
+Pushes run CI only. Before enabling manual production releases, protect `main` with review and passing CI. Create the GitHub `production` environment, restrict it to `main`, require a trusted reviewer, and disallow bypass. Enable prevention of self-review if a second reviewer is available.
+
+Authorize a dedicated, unfunded deploy wallet in Decentraland, limited to the existing parcels if supported. If this requires changing World settings or broadening access, review that separately. Never use the owner wallet. Store the dedicated key only as the `production` environment secret `DCL_PRIVATE_KEY`; never share it in chat or Git. Set the environment variable `DCL_PRODUCTION_ENABLED` to `true` only after verifying those protections.
+
+Run **Deploy Alienzone to production** from `main` and approve the reviewed commit. Verify the published entity and test in Explorer. Roll back through a reviewed revert. To disable publishing, unset the variable, remove the secret and revoke the wallet's permissions. Until enabled, publish reviewed Git revisions with Creator Hub and the owner's signature.
