@@ -1,18 +1,18 @@
 import { Color4 } from '@dcl/sdk/math'
 
 export const SCI_FI_TEXTURES = {
-  fill: 'assets/Images/ui/scifi/v002/az_ui_sf_fill_v002.png',
-  primary: 'assets/Images/ui/scifi/v002/az_ui_sf_primary_v002.png',
-  frame: 'assets/Images/ui/scifi/v002/az_ui_sf_frame_v002.png'
+  fill: 'assets/Images/ui/arcade/fill.png',
+  primary: 'assets/Images/ui/arcade/primary.png',
+  frame: 'assets/Images/ui/arcade/frame.png'
 } as const
 
 // Caps preserve the asymmetric cuts and stepped edge ends at every panel size.
 export const SCI_FI_SLICES = { left: 32 / 512, right: 32 / 512, top: 24 / 256, bottom: 24 / 256 } as const
 
 export const CARD_TEXTURES = {
-  fill: 'assets/Images/ui/scifi/v002/az_ui_sf_card_fill_v002.png',
-  frame: 'assets/Images/ui/scifi/v002/az_ui_sf_card_frame_v002.png',
-  pedestal: 'assets/Images/ui/scifi/v002/az_ui_sf_pedestal_v002.png'
+  fill: 'assets/Images/ui/arcade/card_fill.png',
+  frame: 'assets/Images/ui/arcade/card_frame.png',
+  pedestal: 'assets/Images/ui/arcade/pedestal.png'
 } as const
 export const CARD_SLICES = { left: 24 / 256, right: 24 / 256, top: 32 / 512, bottom: 32 / 512 } as const
 

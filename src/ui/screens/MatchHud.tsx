@@ -209,9 +209,9 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: layout.stacked ? 172 : edge, left: '50%' },
+          position: { bottom: edge + 156, right: edge },
           display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
-          margin: { left: layout.stacked ? 18 : layout.passWidth / 2 + layout.gap },
+
           width: layout.wingWidth,
           height: compact ? 208 : 228,
           alignItems: 'flex-end',
@@ -224,9 +224,9 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: edge, left: '50%' },
+          position: { bottom: edge, right: edge },
           display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
-          margin: { left: -layout.passWidth / 2 },
+
           width: layout.passWidth,
           height: 148,
           flexDirection: 'column',
@@ -297,10 +297,10 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: layout.stacked ? 172 : edge, left: '50%' },
+          position: { bottom: edge, left: '50%' },
           display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
           margin: {
-            left: layout.stacked ? -layout.wingWidth - 18 : -layout.passWidth / 2 - layout.gap - layout.wingWidth
+            left: -layout.wingWidth / 2
           },
           width: layout.wingWidth,
           height: 132,

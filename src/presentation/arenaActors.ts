@@ -19,7 +19,7 @@ import type { UiSeatNotice, UiSeatPassCue, UiSeatReaction, UiSeatView } from '..
 import { ASSET_PATHS } from './assetManifest'
 import { blendToAnimation, cancelAnimationBlend } from './animationBlend'
 import { astronautVariantsForMatch } from './astronautVariants'
-import { ASTRONAUT_CLIP_SECONDS } from './animationClips'
+import { ALIEN_CLIPS, ASTRONAUT_CLIP_SECONDS } from './animationClips'
 import { createSeatAnimationStates } from './seatAnimation'
 import { getUiState } from '../ui/state/uiState'
 import { locomotionFor, chaseSpeedMultiplier } from '../game/rules/chase'
@@ -74,7 +74,6 @@ interface SeatActors {
   nameBackground: Entity
   reactionIcon: Entity
   noticeLabel: Entity
-  alienMarker: Entity
   alienTimer: Entity
   wasConcealed: boolean
   displayedPose: ChasePose
@@ -258,16 +257,6 @@ export function createArenaActors(root: Entity, matchId: string): void {
       outlineWidth: 0.14
     })
 
-    // Existing transparent reaction art is a temporary carrier marker until the alien GLB is delivered.
-    const alienMarker = engine.addEntity()
-    Transform.create(alienMarker, {
-      parent: root,
-      position: Vector3.create(anchor.position.x, 2.15, anchor.position.z),
-      scale: HIDDEN_SCALE
-    })
-    Billboard.create(alienMarker, { billboardMode: BillboardMode.BM_ALL })
-    MeshRenderer.setPlane(alienMarker)
-    setReactionMaterial(alienMarker, 'assets/Images/ui/reactions/az_ui_reaction_alien_v001.png', 1)
     const alienTimer = engine.addEntity()
     Transform.create(alienTimer, { parent: root, position: Vector3.create(anchor.position.x, 2.52, anchor.position.z) })
     Billboard.create(alienTimer, { billboardMode: BillboardMode.BM_ALL })
@@ -287,7 +276,6 @@ export function createArenaActors(root: Entity, matchId: string): void {
       nameBackground,
       reactionIcon,
       noticeLabel,
-      alienMarker,
       alienTimer,
       wasConcealed: false,
       displayedPose: {
@@ -421,6 +409,11 @@ export function clearArenaActors(): void {
     clearAstronautMaterial(actor.astronaut)
     cancelAnimationBlend(actor.seat)
   }
+  for (const alien of alienModels.values()) {
+    cancelAnimationBlend(alien.entity)
+    engine.removeEntity(alien.entity)
+  }
+  alienModels.clear()
   actors = []
   sitElapsedSeconds = 0
   sitStarted = false
@@ -478,6 +471,67 @@ function updateTakeover(victimSeatId: SeatId | null, seats: readonly UiSeatView[
     blendToAnimation(next.seat, 'SEAT_IDLE', 'SEAT_TAKEOVER_RECLINE', SEAT_TAKEOVER_ENTER_BLEND_SECONDS)
 }
 
+const alienModels = new Map<string, { entity: Entity; clip: string }>()
+
+function updateAlienModels(phase: MatchPhase) {
+  const state = getUiState()
+  for (const id of ['ORIGINAL', 'ECHO']) {
+    const held = state.aliens.find((alien) => alien.id === id)
+    const attacking = phase === 'TAKEOVER' && id === 'ORIGINAL'
+    const seatId = attacking ? state.takeoverVictimSeatId : held?.holderSeatId
+    const actor = actors.find((a) => a.seatId === seatId)
+    let model = alienModels.get(id)
+    if (
+      !actor ||
+      (!attacking && phase !== 'HOLDING') ||
+      VisibilityComponent.getOrNull(actor.astronaut)?.visible === false
+    ) {
+      if (model) VisibilityComponent.createOrReplace(model.entity, { visible: false })
+      continue
+    }
+    const clip = attacking
+      ? ALIEN_CLIPS.takeover
+      : held?.inTransit
+        ? ALIEN_CLIPS.passFlight
+        : state.threat === 'CRITICAL'
+          ? ALIEN_CLIPS.critical
+          : state.threat === 'DANGER'
+            ? ALIEN_CLIPS.agitated
+            : ALIEN_CLIPS.heldHappy
+    if (!model) {
+      const entity = engine.addEntity()
+      Transform.create(entity, { parent: actor.astronaut })
+      GltfContainer.create(entity, {
+        src: ASSET_PATHS.alien,
+        visibleMeshesCollisionMask: 0,
+        invisibleMeshesCollisionMask: 0
+      })
+      Animator.create(entity, {
+        states: Object.values(ALIEN_CLIPS).map((name) => ({
+          clip: name,
+          playing: name === clip,
+          weight: name === clip ? 1 : 0,
+          loop: name !== ALIEN_CLIPS.takeover
+        }))
+      })
+      model = { entity, clip }
+      alienModels.set(id, model)
+    }
+    if (VisibilityComponent.getOrNull(model.entity)?.visible !== true)
+      VisibilityComponent.createOrReplace(model.entity, { visible: true })
+    const tr = Transform.getMutable(model.entity)
+    tr.parent = actor.astronaut
+    // Midpoint of the two middle-finger bases sampled throughout AST_RUNNING_ALIEN,
+    // lowered by the scaled mantle's centre height so the palms cradle its sides.
+    tr.position = attacking ? Vector3.create(0, 1.26, 0.16) : Vector3.create(-0.04, 0.93, 0.36)
+    tr.scale = Vector3.create(1.22, 1.22, 1.22)
+    if (model.clip !== clip) {
+      blendToAnimation(model.entity, model.clip, clip, 0.12)
+      model.clip = clip
+    }
+  }
+}
+
 function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
   const state = getUiState()
   if (!state.arena || !['HOLDING', 'TAKEOVER'].includes(phase)) return
@@ -517,7 +571,6 @@ function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
       actor.nameBackground,
       actor.reactionIcon,
       actor.noticeLabel,
-      actor.alienMarker,
       actor.alienTimer
     ])
       if (VisibilityComponent.getOrNull(entity)?.visible !== visible)
@@ -537,19 +590,12 @@ function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
     transform.position.x = actor.displayedPose.x
     transform.position.z = actor.displayedPose.z
     transform.rotation = Quaternion.fromEulerDegrees(0, (actor.displayedPose.yaw * 180) / Math.PI, 0)
-    for (const entity of [
-      actor.nameLabel,
-      actor.reactionIcon,
-      actor.noticeLabel,
-      actor.alienMarker,
-      actor.alienTimer
-    ]) {
+    for (const entity of [actor.nameLabel, actor.reactionIcon, actor.noticeLabel, actor.alienTimer]) {
       const label = Transform.getMutable(entity)
       label.position.x = transform.position.x
       label.position.z = transform.position.z
     }
     const held = state.aliens.find((alien) => alien.holderSeatId === actor.seatId)
-    Transform.getMutable(actor.alienMarker).scale = held ? Vector3.create(0.48, 0.48, 0.48) : HIDDEN_SCALE
     TextShape.getMutable(actor.alienTimer).text = !held
       ? ''
       : state.preciseFuseHidden
@@ -625,7 +671,9 @@ export function updateArenaActors(
   updateTakeover(phase === 'TAKEOVER' ? victimSeatId : null, seats)
   if (getUiState().arena && ['HOLDING', 'TAKEOVER'].includes(phase)) {
     updateRunningActors(deltaSeconds, phase)
+    updateAlienModels(phase)
     return
   }
+  updateAlienModels(phase)
   updateGameplayAnimations(deltaSeconds, phase, seats, passCues)
 }

@@ -81,7 +81,8 @@ function LoadoutSlot({
         uiTransform={{
           width: '100%',
           flexGrow: 1,
-          minHeight: 30,
+          minHeight: 0,
+          justifyContent: 'center',
           flexDirection: 'row',
           alignItems: 'center',
           pointerFilter: 'none'
@@ -95,10 +96,10 @@ function LoadoutSlot({
           }}
         />
         <Label
-          value={detail.name}
-          fontSize={u(13)}
+          value={`<b>${detail.name}</b>`}
+          fontSize={u(15)}
           color={UI_COLORS.white}
-          uiTransform={{ flexGrow: 1, minWidth: 0, height: u(32), pointerFilter: 'none' }}
+          uiTransform={{ maxWidth: '73%', height: u(36), pointerFilter: 'none' }}
         />
       </UiEntity>
       <Label
@@ -389,7 +390,14 @@ export function MatchLoadoutEditor({
             ))}
           </UiEntity>
           <UiEntity
-            uiTransform={{ width: '100%', flexGrow: 1, minHeight: 0, flexDirection: 'column', overflow: 'hidden' }}
+            uiTransform={{
+              width: '100%',
+              flexGrow: 1,
+              minHeight: 0,
+              flexDirection: 'column',
+              justifyContent: 'center',
+              overflow: 'hidden'
+            }}
           >
             {Array.from({ length: Math.ceil(catalog.items.length / columns) }, (_, row) => (
               <UiEntity
@@ -457,7 +465,8 @@ export function MatchLoadoutEditor({
             height: layout.paneHeight,
             display: paneDisplay('DETAILS'),
             flexShrink: 0,
-            padding: u(12),
+            padding: { top: u(15), bottom: u(15), left: u(24), right: u(24) },
+            alignItems: 'center',
             flexDirection: 'column'
           }}
         >
@@ -474,7 +483,7 @@ export function MatchLoadoutEditor({
             uiTransform={{ width: '100%', height: u(18), flexShrink: 0 }}
           />
           <Label
-            value={preview.name}
+            value={`<b>${preview.name}</b>`}
             fontSize={u(compact ? 22 : 26)}
             color={UI_COLORS.white}
             uiTransform={{ width: '100%', height: u(40), flexShrink: 0 }}
@@ -487,17 +496,17 @@ export function MatchLoadoutEditor({
           />
           <Label
             value={preview.description}
-            fontSize={u(compact ? 13 : 15)}
+            fontSize={u(compact ? 16 : 18)}
             color={UI_COLORS.white}
-            textAlign="top-left"
-            uiTransform={{ width: '100%', height: u(compact ? 104 : 132), flexShrink: 0 }}
+            textAlign="middle-center"
+            uiTransform={{ width: '90%', height: u(compact ? 104 : 132), flexShrink: 0 }}
           />
           <Label
             value={restriction}
             fontSize={u(12)}
             color={placed ? UI_COLORS.danger : tierColor(previewType)}
-            textAlign="top-left"
-            uiTransform={{ width: '100%', height: u(compact ? 44 : 54), flexShrink: 0 }}
+            textAlign="middle-center"
+            uiTransform={{ width: '90%', height: u(compact ? 66 : 74), flexShrink: 0 }}
           />
           <UiEntity uiTransform={{ flexGrow: 1, minHeight: 0 }} />
           <Label

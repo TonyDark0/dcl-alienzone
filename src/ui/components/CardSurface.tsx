@@ -22,61 +22,13 @@ export function CardSurface({
         height: '100%',
         pointerFilter: 'none'
       }}
-      uiBackground={{ texture: { src: CARD_TEXTURES.fill }, textureMode: 'nine-slices', textureSlices: CARD_SLICES }}
-    >
-      <UiEntity
-        uiTransform={{
-          positionType: 'absolute',
-          position: { top: 0, left: 0 },
-          width: '100%',
-          height: '100%',
-          pointerFilter: 'none'
-        }}
-        uiBackground={{
-          texture: { src: CARD_TEXTURES.fill },
-          textureMode: 'nine-slices',
-          textureSlices: CARD_SLICES,
-          color: Color4.create(tone.r, tone.g, tone.b, selected ? 0.2 : 0.09 + hover * 0.045)
-        }}
-      />
-      <UiEntity
-        uiTransform={{
-          positionType: 'absolute',
-          position: { top: 0, left: 0 },
-          width: '100%',
-          height: '100%',
-          pointerFilter: 'none'
-        }}
-        uiBackground={{
-          texture: { src: CARD_TEXTURES.frame },
-          textureMode: 'nine-slices',
-          textureSlices: CARD_SLICES,
-          color: mixUiColor(tone, UI_COLORS.white, selected ? 0.5 : hover * 0.4)
-        }}
-      />
-      <UiEntity
-        uiTransform={{
-          positionType: 'absolute',
-          position: { top: 7, left: '50%' },
-          margin: { left: selected ? -19 : -12 },
-          width: selected ? 38 : 24,
-          height: 2,
-          pointerFilter: 'none'
-        }}
-        uiBackground={{ color: tone }}
-      />
-      <UiEntity
-        uiTransform={{
-          positionType: 'absolute',
-          position: { bottom: 7, left: '50%' },
-          margin: { left: -12 },
-          width: 24,
-          height: 2,
-          pointerFilter: 'none'
-        }}
-        uiBackground={{ color: tone }}
-      />
-    </UiEntity>
+      uiBackground={{
+        texture: { src: CARD_TEXTURES.fill },
+        textureMode: 'nine-slices',
+        textureSlices: CARD_SLICES,
+        color: mixUiColor(UI_COLORS.white, tone, selected ? 0.36 : 0.08 + hover * 0.08)
+      }}
+    />
   )
 }
 

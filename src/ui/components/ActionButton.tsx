@@ -83,15 +83,17 @@ export function ActionButton({
         onMouseLeave={disabled ? undefined : () => setControlHovered(controlId, false)}
       >
         <SciFiSurface
+          disabled={disabled}
           primary={tone !== 'secondary' && !disabled}
           tone={disabled ? UI_COLORS.disabled : tone === 'secondary' ? accent : UI_COLORS.white}
           hover={motion.hover}
           press={motion.press}
         />
         <Label
-          value={label}
+          font="sans-serif"
+          value={`<b>${label}</b>`}
           fontSize={fontSize}
-          color={disabled ? UI_COLORS.textMuted : UI_COLORS.white}
+          color={disabled ? UI_COLORS.textMuted : tone === 'primary' ? UI_COLORS.space950 : UI_COLORS.white}
           textAlign="middle-center"
           uiTransform={{ width: '92%', height: '100%', pointerFilter: 'none' }}
         />

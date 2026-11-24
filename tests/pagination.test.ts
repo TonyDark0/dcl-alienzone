@@ -72,8 +72,8 @@ describe('whole-item navigation', () => {
       }) as Node
     )
     expect(tree[0].props.uiTransform.height).toBe(84)
-    expect(tree.some((node) => node.props.value === 'HIDDEN WATCH')).toBe(true)
-    const title = tree.find((node) => node.props.value === 'HIDDEN WATCH')!
+    expect(tree.some((node) => node.props.value === '<b>HIDDEN WATCH</b>')).toBe(true)
+    const title = tree.find((node) => node.props.value === '<b>HIDDEN WATCH</b>')!
     expect(title.props.uiTransform.height).toBe(42)
     expect(42 + 18 + 20).toBeLessThanOrEqual(tree[0].props.uiTransform.height)
   })

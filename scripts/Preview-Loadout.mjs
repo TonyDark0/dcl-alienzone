@@ -135,12 +135,13 @@ function html(n) {
         ? 'flex-end'
         : 'center'
     s.textAlign = String(p.textAlign || 'middle-center').split('-')[1] || 'center'
+    if (String(p.value).startsWith('<b>')) s.fontWeight = '700'
     s.lineHeight = '1.15'
   }
   const css = Object.entries(s)
     .map(([k, v]) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()) + ':' + v)
     .join(';')
-  return `<div data-control="${escape(n.controlId || '')}" style="${escape(css)}">${n.type === 'Label' ? `<span>${escape(p.value || '')}</span>` : (n.children || []).map(html).join('')}</div>`
+  return `<div data-control="${escape(n.controlId || '')}" style="${escape(css)}">${n.type === 'Label' ? `<span>${escape((p.value || '').replace(/^<b>([\s\S]*)<\/b>$/, '$1'))}</span>` : (n.children || []).map(html).join('')}</div>`
 }
 const browser = await chromium.launch({
   headless: true,

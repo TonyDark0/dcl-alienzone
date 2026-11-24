@@ -43,7 +43,7 @@ export function ObjectiveInstructions({
             uiTransform={{
               width: narrow ? '100%' : '49%',
               height: u(narrow ? 166 : compact ? 218 : 246),
-              padding: u(narrow ? 10 : 14),
+              padding: u(narrow ? 14 : 20),
               flexShrink: 0,
               flexDirection: narrow ? 'row' : 'column',
               alignItems: 'center',
@@ -62,10 +62,10 @@ export function ObjectiveInstructions({
               uiBackground={{ texture: { src: step.icon, filterMode: 'bi-linear' }, textureMode: 'stretch' }}
             />
             <UiEntity
-              uiTransform={{ width: narrow ? undefined : '100%', flexGrow: 1, minWidth: 0, flexDirection: 'column' }}
+              uiTransform={{ width: narrow ? undefined : '92%', flexGrow: 1, minWidth: 0, flexDirection: 'column' }}
             >
               <Label
-                value={`${start + index + 1}. ${step.title}`}
+                value={`<b>${start + index + 1}. ${step.title}</b>`}
                 color={UI_COLORS.white}
                 fontSize={u(compact ? 14 : 17)}
                 textAlign={narrow ? 'middle-left' : 'middle-center'}
@@ -81,7 +81,7 @@ export function ObjectiveInstructions({
               <Label
                 value={step.description}
                 color={UI_COLORS.textMuted}
-                fontSize={u(narrow ? 12 : compact ? 14 : 16)}
+                fontSize={u(narrow ? 14 : compact ? 15 : 17)}
                 textAlign="top-left"
                 uiTransform={{ width: '100%', height: u(narrow ? 84 : 80), flexShrink: 0 }}
               />

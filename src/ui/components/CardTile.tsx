@@ -122,7 +122,7 @@ export function CardTile({
           uiTransform={{ width: '100%', height: 18 * density, flexShrink: 0, pointerFilter: 'none' }}
         />
         <Label
-          value={displayName}
+          value={`<b>${displayName}</b>`}
           fontSize={17 * density}
           color={UI_COLORS.white}
           uiTransform={{ width: '100%', height: 42 * density, flexShrink: 0, pointerFilter: 'none' }}
@@ -145,16 +145,6 @@ export function CardTile({
             density={density}
           />
         </UiEntity>
-        <UiEntity
-          uiTransform={{
-            width: '100%',
-            height: 1,
-            flexShrink: 0,
-            margin: { bottom: 5 * density },
-            pointerFilter: 'none'
-          }}
-          uiBackground={{ color: tone }}
-        />
         <Label
           value={actionLabel ?? (selected ? 'SELECTED' : 'VIEW CARD')}
           fontSize={12 * density}
@@ -214,7 +204,7 @@ export function CardTile({
           }}
         >
           <Label
-            value={displayName}
+            value={`<b>${displayName}</b>`}
             fontSize={17}
             color={UI_COLORS.white}
             uiTransform={{ width: '100%', height: 42, flexShrink: 0, pointerFilter: 'none' }}
@@ -278,7 +268,7 @@ export function CardTile({
         }}
       >
         <Label
-          value={displayName}
+          value={`<b>${displayName}</b>`}
           fontSize={mini ? (compact || wrapTitle ? 17 : 19) : UI_TYPE.strong}
           color={UI_COLORS.white}
           textAlign="middle-center"

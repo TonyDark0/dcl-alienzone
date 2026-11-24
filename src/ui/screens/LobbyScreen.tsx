@@ -111,29 +111,32 @@ function LobbyHome({ compact }: { compact: boolean }) {
           }}
         />
       </UiEntity>
-      <UiEntity uiTransform={{ width: '100%', height: 80, flexShrink: 0, justifyContent: 'center' }}>
+      <UiEntity
+        uiTransform={{ width: '94%', height: 84, flexShrink: 0, flexDirection: 'row', justifyContent: 'space-between' }}
+      >
         <ActionButton
           label="HOW TO PLAY"
           tone="secondary"
-          width={compact ? 420 : 480}
+          width="48%"
           interactionId="lobby-instructions"
           sound="menu"
           onPress={() => {
             lobbyPage = 'INSTRUCTIONS'
           }}
         />
+
+        <ActionButton
+          label="LEADERBOARD"
+          tone="secondary"
+          width="48%"
+          interactionId="lobby-leaderboard"
+          sound="menu"
+          onPress={() => {
+            requestLeaderboard()
+            lobbyPage = 'LEADERBOARD'
+          }}
+        />
       </UiEntity>
-      <ActionButton
-        label="WORLD LEADERBOARD"
-        tone="secondary"
-        width={compact ? 420 : 480}
-        interactionId="lobby-leaderboard"
-        sound="menu"
-        onPress={() => {
-          requestLeaderboard()
-          lobbyPage = 'LEADERBOARD'
-        }}
-      />
     </Panel>
   )
 }

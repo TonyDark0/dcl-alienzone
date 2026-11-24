@@ -29,7 +29,7 @@ describe('illustrated Objective tutorial', () => {
       expect(tree.some((n) => n.props.value === OBJECTIVE_GOAL)).toBe(true)
       for (const step of OBJECTIVE_STEPS.slice(page * 2, page * 2 + 2)) {
         expect(tree.some((n) => n.props.value === step.description)).toBe(true)
-        expect(tree.some((n) => String(n.props.value).endsWith(step.title))).toBe(true)
+        expect(tree.some((n) => String(n.props.value).endsWith(step.title + '</b>'))).toBe(true)
         seen.push(step.title)
       }
       expect(tree.some((n) => n.props.onMouseDown || n.props.onMouseUp)).toBe(false)
