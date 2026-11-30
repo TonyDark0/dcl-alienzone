@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { ASSET_PATHS } from '../src/presentation/assetManifest'
 import { createSeatAnimationStates } from '../src/presentation/seatAnimation'
 
 describe('seat pose playback', () => {
@@ -25,7 +23,7 @@ describe('seat pose playback', () => {
   })
 
   it('verifies that frozen playback still matches the exported GLB', () => {
-    const bytes = readFileSync(resolve(process.cwd(), ASSET_PATHS.seat))
+    const bytes = readFileSync('assets/Models/gameplay/az_prp_astronaut_seat_base_v001.glb')
     const glb = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8')) as {
       accessors: Array<{ count: number; min?: number[]; max?: number[] }>
       animations: Array<{ name: string; channels: unknown[]; samplers: Array<{ input: number; output: number }> }>

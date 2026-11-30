@@ -598,17 +598,24 @@
       "data": {
         "0": {
           "json": {
-            "name": "DCL Alienzone",
+            "name": "DCL Alien Zone",
             "description": "Pass the alien before it takes control. A social push-your-luck game for 1–8 players.",
             "thumbnail": "images/alienzone-launch.jpg",
+            "ageRating": "A",
             "categories": [
               "game",
               "social"
             ],
-            "author": "DCL Alienzone team",
+            "author": "Tony Darko",
             "email": "tonydarko.ventas@gmail.com",
-            "tags": [],
+            "tags": [
+              ""
+            ],
             "layout": {
+              "base": {
+                "x": 0,
+                "y": 0
+              },
               "parcels": [
                 {
                   "x": 0,
@@ -642,11 +649,7 @@
                   "x": 3,
                   "y": 1
                 }
-              ],
-              "base": {
-                "x": 0,
-                "y": 0
-              }
+              ]
             },
             "silenceVoiceChat": false,
             "disablePortableExperiences": true,
@@ -663,11 +666,8 @@
                     ]
                   },
                   "y": {
-                    "$case": "range",
-                    "value": [
-                      0,
-                      0
-                    ]
+                    "$case": "single",
+                    "value": 0
                   },
                   "z": {
                     "$case": "range",
@@ -685,7 +685,8 @@
               }
             ],
             "skyboxConfig": {
-              "fixedTime": 43200
+              "fixedTime": 43200,
+              "transitionMode": 0
             },
             "creator": "",
             "disableNearbyVoiceChat": false,

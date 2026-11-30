@@ -2,13 +2,13 @@
   "ecs7": true,
   "runtimeVersion": "7",
   "display": {
-    "title": "DCL Alienzone",
+    "title": "DCL Alien Zone",
     "description": "Pass the alien before it takes control. A social push-your-luck game for 1–8 players.",
     "navmapThumbnail": "images/alienzone-launch.jpg"
   },
   "owner": "0x16079c42ff2a1299ab1439e7c3e02230a759a66b",
   "contact": {
-    "name": "DCL Alienzone team",
+    "name": "Tony Darko",
     "email": "tonydarko.ventas@gmail.com",
     "url": "https://github.com/TonyDark0"
   },
@@ -39,11 +39,13 @@
     "portableExperiences": "disabled"
   },
   "skyboxConfig": {
-    "fixedTime": 43200
+    "fixedTime": 43200,
+    "transitionMode": 0
   },
   "landscapeTerrain": false,
   "worldConfiguration": {
     "name": "alienzone.dcl.eth"
   },
-  "authoritativeMultiplayer": true
+  "authoritativeMultiplayer": true,
+  "rating": "A"
 }
