@@ -1,12 +1,12 @@
-# Alienzone
+# DSL Alienson
 
 ![Two astronauts passing the Riftling inside the containment ship](images/alienzone-launch.jpg)
 
 **An alien is loose aboard your ship. Pass it before it takes control.**
 
-Alienzone is a fast social survival game for **1–8 players** in Decentraland. The crew competes over three rounds, using cards, quick passes and the ship's layout to outscore each other. Bots fill open seats, so you can play solo or bring friends.
+DSL Alienson is a fast social survival game for **1–8 players** in Decentraland. The crew competes over three rounds, using cards, quick passes and the ship's layout to outscore each other. Bots fill open seats, so you can play solo or bring friends.
 
-**[Enter Alienzone in Decentraland](https://decentraland.org/jump?realm=alienzone.dcl.eth)**
+**[Play DSL Alienson in Decentraland](https://decentraland.org/jump?realm=alienzone.dcl.eth)**
 
 ![Illustrated opening scene showing the escaped Riftling aboard the ship](assets/Images/ui/story/breach.jpg)
 

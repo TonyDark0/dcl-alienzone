@@ -1,12 +1,14 @@
-# DCL Alienzone
+# DSL Alienson
 
-|                           |                                                                                                                                                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public experience title   | DCL Alienzone. IP and [Content Policy](https://decentraland.org/content/) owner declaration and name screening are pending. See [license](../LICENSE) and [asset notices](../THIRD_PARTY_NOTICES.md). |
-| Deployment target         | [alienzone.dcl.eth](https://decentraland.org/jump?realm=alienzone.dcl.eth)                                                                                                                            |
-| Studio / team name        | DCL Alienzone, led by Tony Darko                                                                                                                                                                      |
-| Date                      | November 30, 2026                                                                                                                                                                                     |
-| Contact (Discord + email) | .tonydarko · [tonydarko.ventas@gmail.com](mailto:tonydarko.ventas@gmail.com)                                                                                                                          |
+|                           |                                                                                                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public experience title   | DSL Alienson. IP and [Content Policy](https://decentraland.org/content/) owner declaration pending. See [license](../LICENSE) and [asset notices](../THIRD_PARTY_NOTICES.md). |
+| Deployment target         | [alienzone.dcl.eth](https://decentraland.org/jump?realm=alienzone.dcl.eth)                                                                                                    |
+| Studio / team name        | DSL Alienson, led by Tony Darko                                                                                                                                               |
+| Date                      | November 30, 2026                                                                                                                                                             |
+| Contact (Discord + email) | .tonydarko · [tonydarko.ventas@gmail.com](mailto:tonydarko.ventas@gmail.com)                                                                                                  |
+
+**Name screening (November 30, 2026).** The web and storefront search found no game with both the exact title DSL Alienson and the same pass-the-alien gameplay. [Alien Zone Plus](https://play.google.com/store/apps/details?id=com.alienzoneplus) surfaced because of the similar name. It is a stage-based action RPG shooter with a different visual design and combat loop. DSL Alienson uses a low-poly ship, a shared fuse, player-to-player throws and round decks.
 
 ![Blue and pink astronauts passing the Riftling](../images/alienzone-launch.jpg)
 
@@ -70,7 +72,7 @@ I wanted a game where friends keep playing after making a mistake. The alien att
 
 ### 4.1 The next-day (D1) sentence
 
-A player who enjoyed their first session returns the next day to finish the next Collection milestone after Progress showed the exact action still needed.
+A player who unlocked Chaos in their first session returns the next day after Progress shows the next goal: unlock Dash with 10 lifetime points or two completed matches.
 
 ### 4.2 The progression chain
 
@@ -124,6 +126,8 @@ An alien escapes containment aboard the crew’s ship. The crew keeps passing it
 
 The lime Riftling and the carrier’s yellow outline show where the danger is. Opaque visors, cyan floor lines and low-poly props keep routes readable from overhead.
 
+The ship and props use modular low-poly assets and a shared Decentraland palette atlas supplied for the project. Moving UV islands to different areas of the atlas gives the same meshes new colors. Rearranging modules and prop placement changes room layouts and routes, so the kit can support new levels and visual variants.
+
 ![The containment breach in the illustrated opening](../assets/Images/ui/story/breach.jpg)
 
 ## 8. Audience & Comparables
@@ -134,25 +138,25 @@ The lime Riftling and the carrier’s yellow outline show where the danger is. O
 
 **Deliberately not for.** Players looking for a long campaign or gear grind.
 
-|                        | Comparable A — Antrom RPG / Dice Masters (Decentraland)         | Comparable B — hot potato (outside Decentraland)                                                                               |
-| ---------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| What works             | The creator saw a skippable opener and a visible daily chest.   | The shared deadline makes holding the object immediately legible. This is a design analogue. A comparable playtest is pending. |
-| What does not fit      | Dense menus added friction during the reported visit.           | A seated circle gives others little to do while waiting.                                                                       |
-| What we do differently | Keep the opener optional and put the next reward on one screen. | Let everyone run, score and set up their next move.                                                                            |
+|                        | Comparable A — Antrom RPG / Dice Masters (Decentraland)         | Comparable B — outside Decentraland           |
+| ---------------------- | --------------------------------------------------------------- | --------------------------------------------- |
+| What works             | The creator saw a skippable opener and a visible daily chest.   | TBD: game title and first-hand observations.  |
+| What does not fit      | Dense menus added friction during the reported visit.           | TBD: what would add friction for our players. |
+| What we do differently | Keep the opener optional and put the next reward on one screen. | TBD: what DSL Alienson would do differently.  |
 
 ## 9. 4 Week Plan (V0)
 
-| Week | What is playable or done                                                                                                           |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Observe uncoached first actions and check the 5/10-second comprehension target. Verify touch controls on hardware.                 |
-| 2    | Run a coordinated group session. Observe whether two or more humans change pursuit, rematch decisions and late-arrival wait time.  |
-| 3    | Refine the shared start and first unlock feedback based on those sessions. Check a return visit and performance with eight actors. |
-| 4    | Validate in desktop and mobile Explorer, release the agreed V0 slice and check first-week return signals.                          |
+| Week | What is playable or done                                                                                                                                                                                  |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Refine the HUD, deck and Progress screens for small displays. Check first-action clarity, touch targets and spacing around native Explorer controls.                                                      |
+| 2    | Improve astronaut movement and alien interactions. Refine the held pose, hand alignment, throw and catch animations, and takeover timing. Validate them in a coordinated group match.                     |
+| 3    | Refine card activation feedback. Make the caster, target and effect easy to recognize through animation, visual cues and readable timing. Test simultaneous effects with eight active astronauts.         |
+| 4    | Test the complete loop in desktop and mobile Explorer, including rejoining, rematch and progression. Check the revised UI and animations under load, then release the agreed V0 slice and measure return. |
 
 **What keeps the experience changing after launch**
 
 - Card orders and pickup routes change chases on the same map.
-- Human rivals and rematches keep choices relevant between updates.
+- Rearrange ship modules and remap UVs on the shared atlas to build later layouts and visual variants.
 - General cards and Collection unlocks remain available when the weekly board resets.
 - If people repeatedly miss their friends’ matches, improve entry and regrouping before adding content.
 
