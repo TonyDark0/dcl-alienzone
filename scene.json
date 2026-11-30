@@ -6,10 +6,10 @@
     "description": "Pass the alien before it takes control. A social push-your-luck game for 1–8 players.",
     "navmapThumbnail": "images/alienzone-launch.jpg"
   },
-  "owner": "",
+  "owner": "0x16079c42ff2a1299ab1439e7c3e02230a759a66b",
   "contact": {
     "name": "DCL Alienzone team",
-    "email": ""
+    "url": "https://github.com/TonyDark0"
   },
   "main": "bin/index.js",
   "tags": ["game", "social"],

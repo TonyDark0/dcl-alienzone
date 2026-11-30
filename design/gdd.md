@@ -1,215 +1,255 @@
-# DCL Alienzone
+# DCL Alienzone — Game Design Document
 
-Decentraland Creator Success V0 application. Alienzone is a playable running-tag game. The review focuses on first-match comprehension, social counterplay and whether card milestones and weekly competition bring players back. Detailed rules: [Game Rules](../docs/GAME_RULES.md) and [Round Powers and Loadouts](../docs/ROUND_POWERS_AND_LOADOUTS.md).
+![Alienzone launch art](../images/alienzone-launch.jpg)
 
-| Field                   | Current status                                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Public experience title | DCL Alienzone. Owner IP/content-rights declaration and title clearance: pending confirmation.                                                                            |
-| Creator / repository    | TonyDark0 — [dcl-alienzone](https://github.com/TonyDark0/dcl-alienzone). Formal studio name and Discord/email: pending.                                                  |
-| Target                  | [Alienzone on Mainnet](https://decentraland.org/jump?realm=alienzone.dcl.eth), smoke-tested by the owner. Multi-human, mobile and persistence validation remain pending. |
-| Platforms               | Native desktop and mobile Explorer; mobile-first controls are implemented, hardware acceptance is pending.                                                               |
-| Application stage       | V0 proposed, not awarded or agreed. See [readiness](STUDIO_READINESS.md) for prerequisites that remain open.                                                             |
+**An alien is loose aboard your ship. Pass it before it takes control.**
+
+|             |                                                                                                |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| Game        | DCL Alienzone                                                                                  |
+| Creator     | Tony Darko ([TonyDark0](https://github.com/TonyDark0))                                         |
+| Contact     | [TonyDark0 on GitHub](https://github.com/TonyDark0)                                            |
+| Play it     | [Alienzone World](https://decentraland.org/jump?realm=alienzone.dcl.eth) (`alienzone.dcl.eth`) |
+| Repository  | [github.com/TonyDark0/dcl-alienzone](https://github.com/TonyDark0/dcl-alienzone)               |
+| Platforms   | Decentraland Explorer, desktop and mobile                                                      |
+| Players     | 1–8 per match; bots fill empty seats                                                           |
+| Application | Creator Success, V0                                                                            |
+
+---
 
 ## 0. TL;DR
 
-| Field             | Answer                                                                                                                                                                           |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Player promise    | Run through a spaceship, evade a baby alien, chase another astronaut to throw it away, and use a prepared card sequence to outscore the crew over three short rounds.            |
-| Primary player    | Casual competitive party-game players arriving alone or with friends; one to eight humans, filled to eight participants with bots.                                               |
-| Current build     | Playable running-tag scene: authoritative proxy movement, explicit proximity throws, three round decks, score coins, board powers, containment, results and saved human records. |
-| Requested support | A focused V0 validation cycle, not funding for an already-certified mobile release or an agreed V1 scope.                                                                        |
-| Question to test  | Do new players understand the chase/throw interaction and voluntarily repeat it because other humans and card timing change their decisions?                                     |
-| Key uncertainty   | Immediate replay is plausible; next-day return and deeper progression remain unproven. Permanent card unlocks and weekly competition give players concrete milestones to test.   |
+**Pitch.** Alienzone is a running-tag party game. One baby alien is loose on a spaceship and a shared 28-second fuse is ticking. Whoever holds the alien when it runs out gets attacked. You survive by running, throwing the alien at a crewmate, collecting coins and playing the cards you prepared before the match.
+
+**Who it's for.** Casual, competitive party-game players, alone or with friends, on desktop or phone.
+
+**What exists today.** A public, playable review build with three-round matches designed for 2–4 minute sessions, server-authoritative movement, proximity throws, 17 cards across three rarity tiers, shared coins, a takeover/containment minigame, results, rematch, bots that follow the same rules as humans, saved records, a card-unlock progression and a weekly ranking.
+
+**What V0 should answer.**
+
+1. Do new players understand the chase and the throw without being coached?
+2. Do other humans (not bots) change how people play and make them rematch?
+3. Does the unlock chain plus the weekly ranking bring people back on another day?
+
+**Honest unknown.** Immediate rematches are easy to believe. Next-day return is the open question, and the plan in section 9 is built around it.
+
+---
 
 ## 1. Player Promise
 
-**One-line promise:** Outrun the crew, pass a dangerous baby alien before its countdown expires, and use cards and shared pickups to finish three rounds with the most points.
+> Outrun the crew, pass the alien before its fuse runs out, and use your cards and the coins on the floor to finish three rounds with the most points.
 
-**Familiar comparison:** Running hot potato with tactical cards. Unlike a seated passing circle, every non-holder can evade, collect coins, prepare a power or position for a chase.
+**Familiar comparison.** Hot potato, but everyone is running. Nobody sits in a circle waiting for their turn: while someone else holds the alien you are dodging, grabbing coins, lining up a card or setting up your next pursuit.
 
-**Why this game:** A recognizable low-poly astronaut cast and spaceship make the carried threat and social rivalry legible. No player is eliminated: being attacked produces a short containment challenge, then everyone continues until the third attack ends the match.
+**Why this game.** The threat is easy to read: a visible carrier and a shared deadline. Nobody is eliminated. The first two attacks are contained and everybody keeps playing until the third attack ends the match, so friends are never sidelined.
 
-**Pillars**
+**Design pillars**
 
-1. Shared danger with readable ownership, explicit throws and a common deadline.
-2. Decisions while not holding the alien: evasion, positioning, coins and card timing.
-3. Short mobile-compatible matches, coherent presentation and immediate rematches.
-4. Equal authoritative movement and scoring rules for humans and bots.
+1. **Shared danger, readable ownership.** Players can normally identify the carrier and read the shared fuse. Cards can conceal either cue.
+2. **Decisions when you don't hold it.** Positioning, coins and card timing matter most while someone else is in danger.
+3. **Short matches, instant rematch.** A full match runs about two minutes of live play.
+4. **Same rules for everyone.** Humans and bots use the same movement, scoring and card rules, enforced by the server.
+
+---
 
 ## 2. First Minutes & How to Play
 
-| Phase                     | Player experience                                                                                                                                                                                                                                                           |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arrival                   | The opaque home menu offers Play New Match, How to Play and World Leaderboard. Browsing does not occupy a match seat.                                                                                                                                                       |
-| Preparation, player-paced | Play opens three visible round blocks, each with three numbered card slots. Tap a slot, preview a portrait card from All/General/Epic, confirm EQUIP CARD in its detail pane, and set order with Earlier/Later. Card 1 is first. Full-item pages replace native scrollbars. |
-| Entry                     | READY · FIND MATCH submits all nine cards for server validation. Empty seats become bots. An opaque three-second countdown prepares the actors and camera.                                                                                                                  |
-| Visible introduction      | Your assigned suit appears in close-up, then the camera eases out during the standing/sitting sequence. The first-round deck gets a five-second order review. No alien fuse runs during preparation or the intro.                                                           |
-| Live round                | A random starter receives the original alien. Run/evade, use cards and collect coins. If carrying an arrived alien, approach an eligible astronaut and explicitly throw it. The shared 28-second fuse never resets on a transfer.                                           |
-| Takeover                  | When the original fuse expires, everyone sees a five-second close-up of its holder being attacked. Everyone feels camera shake. Only the victim gets red pulses and five timed TAP targets. At least three hits earns one bonus point.                                      |
-| Round continuation        | The first two attacks are contained regardless of TAP performance. Everyone remains in play. Leftover coins, pickups, effects and cards expire; the next planned deck and twelve new coins enter the next round. Positions carry forward.                                   |
-| Results                   | The third attack ends the match, still allowing its containment bonus. Rank by points, then fewer attacks, then more successful transfers; perfect ties share the win. Save human records and offer Rematch/Main Menu.                                                      |
+| Phase      | What the player sees                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrival    | The illustrated prologue can be skipped or replayed from **Story**. The home menu also offers **Play New Match**, **How to Play**, **Leaderboard**, and **Progress**. Browsing the menu does not take a seat. |
+| Prepare    | Three round blocks, each with three card slots. The deck comes pre-filled (Freeze / Skip / Invisible), so a new player can press **READY · FIND MATCH** immediately or customize and reorder cards first.     |
+| Entry      | The first ready player starts a three-second join window. Empty seats become bots when it closes. The camera reveals your astronaut before the first fuse starts.                                             |
+| Round      | A random starter gets the alien. Run, collect coins, play cards. Carrying it? Get within 1.5 m of someone and throw. The 28-second fuse **never resets** on a throw.                                          |
+| Takeover   | When the fuse ends, everyone sees a five-second close-up of the holder being attacked. Only the victim taps five timed targets; three hits earn a bonus point.                                                |
+| Next round | The first two attacks are contained. Coins, effects and unused cards reset; the next planned deck and twelve new coins appear. Positions carry over.                                                          |
+| Results    | The third attack ends the match. Rank by points, then fewer attacks, then more successful transfers. Records are saved; **Rematch** or **Main Menu**.                                                         |
 
-**Player-facing instructions**
+![The Riftling escapes aboard the ship](../assets/Images/ui/story/breach.jpg)
 
-- Move with WASD or the mobile joystick. Run away from carriers; chase someone if you hold an alien.
-- Get within 1.5m and press Space / tap THROW ALIEN. Touching alone never transfers it.
-- Press F / tap the ready card to use it. Reorder the current deck without pausing.
-- Touch coins and purple board powers to collect them. Finish three rounds with the most points.
+**Controls**
 
-Q is not an exposed input in the installed SDK; F is the owner-approved card key. The throw button only enables for an arrived alien and a server-confirmed eligible nearby target. A one-second arrival grace prevents instant rethrows. That alien's immediate giver is protected against its return for 2.5s; this is not global immunity. One astronaut cannot carry both aliens.
+| Action             | Desktop | Touch                  |
+| ------------------ | ------- | ---------------------- |
+| Move               | WASD    | Joystick               |
+| Throw the alien    | Space   | **THROW ALIEN** button |
+| Use the ready card | F       | Tap the card           |
+| Reorder cards      | Pointer | Tap **ORDER DECK**     |
 
-The tracked drone keeps a fixed world heading at a nominal 60° angle, centered on the local astronaut. It does not rotate with the suit. All three takeover close-ups are shared, returning to each player's tracked view when play resumes.
+Touching someone never passes the alien. The throw button only lights up when you hold an arrived alien and the server sees a valid target in range. A one-second grace after arrival prevents instant re-throws, and the player who just threw to you cannot get it back for 2.5 seconds.
 
-**Comprehension evidence:** The owner has tested local desktop previews. Cold-player understanding of preparation, movement, throws and scoring has not been measured. The deck builder plus intro creates an onboarding risk; do not claim an observed time-to-first-action.
+**Teaching the game.** A three-page illustrated **How to Play** (move and throw, cards and coins, survival and containment) is available from the menu, along with a four-page illustrated opening story. Both are skippable.
+
+---
 
 ## 3. Core Loop
 
-| Step                  | Input → feedback → change                                                                                                          | Why repeat?                                                             |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Read and position     | See holders, danger, nearby pickups and opponents → choose pursuit, evasion or collection → move through the 30×15m area.          | Humans, visible threats and seeded pickups change routes.               |
-| Prepare and intervene | Reorder the remaining queue or activate its head → icon/name/caster announcement and effect feedback → change the immediate chase. | Counterplay and the cost of using a finite card make timing matter.     |
-| Chase and throw       | Reach an eligible target and press Space / tap THROW → alien transfer and +1 → ownership changes, shared fuse does not.            | Escape danger or create a new pursuit without automatic contact passes. |
-| Collect               | Touch a shared coin or board power → pickup disappears for everyone → +1 and, for powers, its effect.                              | First contact wins; chasing a pickup can expose you to the alien.       |
-| Contain and regroup   | Watch the attack; the victim taps timed targets → optional +1 → next round, or final ranking and rematch.                          | Keep all players involved and make outcomes visible.                    |
+| Step                | Input → feedback → change                                                                       | Why repeat                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Read & position     | See carriers, the shared timer, coins and rivals → choose to flee, chase or collect             | Humans and seeded pickups change routes every match |
+| Prepare & intervene | Reorder or play the head card → icon, name and caster announced → immediate effect on the chase | Cards are finite, so timing is the decision         |
+| Chase & throw       | Get in range, throw → alien changes hands, +1 to the thrower                                    | Escape danger or start a new pursuit                |
+| Collect             | Touch a shared coin or board power → it disappears for everyone, +1                             | First contact wins; chasing a coin can expose you   |
+| Contain & regroup   | Watch the attack, victim taps targets → bonus point, next round or results                      | Everyone stays involved                             |
 
-**Scoring in this build**
+### Scoring
 
-| Event                                                                   | Points                                                          |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Successful original or Echo transfer                                    | +1 to its outgoing holder                                       |
-| First server-confirmed coin contact                                     | +1 to the collector                                             |
-| Accepted card or board-power activation                                 | +1 once                                                         |
-| Entire round without receiving either alien                             | +1 at takeover; starting holders count as touched               |
-| Victim hits at least three of five containment targets                  | +1 once, including the final attack                             |
-| A valid attempted throw into your Shadow decoy                          | +1 extra to the decoy owner                                     |
-| First accepted foreign Freeze/Echo activation during your active Vacune | +1 once; not own activations, Invisible/Shadow or rejected Echo |
+| Event                                      | Points                      |
+| ------------------------------------------ | --------------------------- |
+| Successful throw (original or Echo alien)  | +1 to the thrower           |
+| First server-confirmed contact with a coin | +1                          |
+| Accepted card or board-power activation    | +1, once                    |
+| Whole round without receiving either alien | +1 at takeover              |
+| Victim hits 3+ of 5 containment targets    | +1, once                    |
+| Epic bonus (see table below)               | +1 conditional second point |
 
-There are no danger-band points, two-second scoring hold, automatic pass or takeover score deduction. Merely holding, preparing/reordering cards and rejected/repeated actions award nothing. Symbiosis can earn its activation point plus a successful transfer point; Chaos teleportation is not a transfer. Epics have one activation point and one conditional success point: Shadow needs a trapped decoy; Vacune needs the first accepted foreign Freeze/Echo while protected; Symbiosis needs a successful shot; Chaos needs the same alien carried at teleport successfully passed within 3s. Chaos/Symbiosis use the existing transfer point, never an additional third point. A late throw still scores normally but does not count as Chaos success. No successful transfer is counted twice, even if Symbiosis also completes Chaos. Score UI displays numbers only.
+Merely holding the alien, reordering cards and rejected actions award nothing. Coins are match points only, not currency. Each round starts with twelve shared coins, and collecting the last one spawns another twelve.
 
-Each round starts with twelve shared coins. Collecting the last coin spawns another batch of twelve. Leftovers disappear at takeover without value. Coins are match points, not spendable or persistent currency.
+### Cards
 
-Each live round lasts 28 seconds plus a five-second attack. Three rounds plus entry/intro/setup take approximately two minutes before player-paced deck preparation, loading, network waits and result browsing. Typical sessions target 2–4 minutes; observed device/user timings are pending.
+Three ordered decks of three cards, one per round, are chosen before the match. General cards can repeat. Each Epic type can occupy only one of the nine slots. Only the head of the queue activates, with a shared 1.2-second cooldown. Reordering never pauses play.
 
-### Prepared decks and powers
+| Tier              | Card         | Effect                                                                                                                                            |
+| ----------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General           | Freeze       | Slow other astronauts to 50% for 2 s                                                                                                              |
+| General           | Skip         | Immune to incoming aliens for 3 s                                                                                                                 |
+| General           | Invisible    | Hidden for 10 s (you see a ghost of yourself)                                                                                                     |
+| General           | Hidden Watch | Hide a holder's exact timer for 6 s                                                                                                               |
+| Epic              | Chaos        | Teleport to a random valid spot, keeping any alien you carry. A pass within 3 s counts as a Chaos success and earns the normal transfer point     |
+| Epic              | Shadow       | Roaming decoy for 5 s. Bonus if a rival throws at it                                                                                              |
+| Epic              | Symbiosis    | Fire the alien up to 5 m. A solid obstacle or an ineligible first body stops the shot. A valid transfer earns the normal pass point               |
+| Epic              | Vacune       | Resist Freeze and Echo for the round, see invisible players and decoys. Bonus on the first qualifying Freeze or Echo activation by another player |
+| Epic              | Dash         | Move up to 2 m forward. A throw within 2 s scores normally                                                                                        |
+| Epic              | Encore       | Repeat your last successfully played card this round. Playing Encore first spends it for zero points                                              |
+| Epic              | Decoy Coin   | A false coin for 5 s that slows the first rival who touches it                                                                                    |
+| Epic              | Pulse        | Push nearby rivals away (or pull them in if you carry an alien)                                                                                   |
+| Epic              | Anchor       | Fire a cube that immobilizes the first rival hit for 4 s                                                                                          |
+| Epic              | Swap         | Swap positions with the farthest astronaut                                                                                                        |
+| Epic              | Camo         | Disguise yourself as cargo while standing still. Bonus if two other astronauts complete a transfer                                                |
+| Rare (board only) | Turbo        | One per round. 2x speed until takeover or a cancelling Freeze                                                                                     |
+| Rare (board only) | Echo         | One per match. Spawns a second transferable alien that never attacks                                                                              |
 
-Before matchmaking, prepare **three ordered decks of three cards**, one per round. General cards may repeat, including within a round; each Epic type may occupy only one of the nine slots. Future decks are fixed after entry. Unused current-round cards are discarded, not saved. Rematch reuses the submitted plan; Main Menu permits editing.
+Full interactions and edge cases: [Game Rules](../docs/GAME_RULES.md), [Round Powers and Loadouts](../docs/ROUND_POWERS_AND_LOADOUTS.md), [Cards Reference](../docs/CARDS_REFERENCE.md).
 
-The preview defaults to Freeze/Skip/Invisible for each round and permits four basic cards plus permanently earned Epics. Only the queue head activates, with a shared 1.2s cooldown. Live reordering never pauses play.
-
-| Category                  | Card         | Implemented effect                                                                                                                                                                                                   |
-| ------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| General · green           | Freeze       | Slow other non-vaccinated astronauts and their running animation to 50% for 2s. The alien clock continues. Against Turbo, cancel to normal speed without slowing that hit.                                           |
-| General · green           | Skip         | Immunity to incoming aliens for 3s; does not remove one already carried.                                                                                                                                             |
-| General · green           | Invisible    | Hide yourself for 10s except from Vacune users. The owner sees a ghost. Not immunity: a blind nearby throw can still hit.                                                                                            |
-| General · green           | Hidden Watch | Hide the selected alien holder's exact timer for 6s; danger feedback remains.                                                                                                                                        |
-| Epic · red                | Chaos        | Immediately teleport yourself to a random valid point. It may be safer or more dangerous. Keep any carried alien, timer and effects. Consume immediately and advance the queue; no target picker or lock.            |
-| Epic · red                | Shadow       | Spawn a roaming suit/name decoy for 5s. A valid attempted throw at it destroys it and grants the owner the trap bonus; attacker keeps the alien. Otherwise it blinks and fades on expiry.                            |
-| Epic · red                | Symbiosis    | With an arrived alien, fire straight along your facing up to 5m. The first body stops the shot. A valid recipient receives the alien; a miss or blocked first body consumes the card but leaves ownership unchanged. |
-| Epic · red                | Vacune       | For the rest of the round, resist Freeze and incoming Echo, see invisible astronauts and identify decoys. Does not protect against the original or remove a held alien.                                              |
-| Rare · purple, board only | Turbo        | One random appearance per round. Contact gives 2x movement/animation until takeover or a cancelling Freeze. A later Freeze can slow normally.                                                                        |
-| Rare · purple, board only | Echo         | One random appearance in one random round per match. Contact spawns a transferable second alien on another eligible astronaut, not the collector or original holder. Same fuse and transfer points; never attacks.   |
-
-Rare powers never enter decks and do not replace coins. They auto-activate on authoritative contact and expire uncollected at takeover, without respawning. If Echo has no eligible recipient, it stays unconsumed until activation becomes possible or the round ends. Echo vanishes at takeover; each next round begins with only the original. See the [v6.2 contract](../docs/ROUND_POWERS_AND_LOADOUTS.md) for protection, visibility and collision edge cases.
+---
 
 ## 4. Why Players Come Back
 
-### 4.1 The next-day (D1) sentence
+### The next-day sentence
 
-A player who enjoyed a match may return to challenge a recognizable friend, beat their saved score and try a different deck order against that person's tactics. This is a **rivalry/mastery hypothesis**, not demonstrated next-day retention. An immediate rematch is not evidence of returning tomorrow.
+_"I finished my first match and saw that my next card unlock was one match away. I came back to get it, and to climb this week's ranking against the people I played with."_
 
-### 4.2 The progression chain
+This is a hypothesis. V0 exists to test it.
 
-Repeatable chase/throw/card decisions → improved play and a saved score/win record → visible competitive status → another tactical challenge. This supports mastery but currently grants no deeper persistent capability.
+### What is built
 
-| Moment               | Current continuity                                       | Missing evidence / proposed future work                                                           |
-| -------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| End of first session | Human best score and wins; ranking and rematch.          | Deployed persistence and voluntary rematch observations.                                          |
-| End of first week    | Familiar names, improved routes/card timing and records. | Actual return visits and the reason for them; permanent card milestones and a weekly leaderboard. |
-| Week 3+              | No validated long-term progression loop.                 | Test whether rivalry is sufficient before agreeing any new retention feature.                     |
+- **Card collection.** Everyone starts with the four General cards. Finishing an active match can unlock **one Epic**, in a fixed order, so there is always a visible next goal. The **Progress** screen shows the next unlock and which requirements you've already met.
+- **Fast first steps.** The first unlocks arrive almost immediately: Chaos after one finished match, Dash after 10 lifetime points or two matches, Shadow after activating two cards in one match or three matches. The last of the eleven Epics, Camo, needs 350 lifetime points or a high-activity match. Requirements accumulate across days. To qualify, move at least one metre, complete a pass, or play a card.
+- **Weekly ranking.** The week resets Monday 00:00 UTC. A qualifying match has at least two human finishers who kept their seats; your weekly score is your five best qualifying results. An all-time board tracks best match and wins.
+- **Rematch with a new plan.** A rematch reuses your decks, and the main menu lets you rebuild them for a specific opponent's tactics.
 
-See [permanent unlocks and weekly scoring](../docs/PROGRESSION_PROPOSAL.md). No daily economy is implied by coin collection.
+Details: [Card collection and weekly ranking](../docs/PROGRESSION.md).
 
-### 4.3 Two return hooks
+![Cards: choose and order your plays](../assets/Images/ui/story/cards.jpg)
 
-| Hypothesis                                        | Trigger                                                                     | What is anticipated                                             | Current limitation                                                                                           |
-| ------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Named leaderboard rivalry                         | Compare saved human records after a match or later visit.                   | Beat a recognizable rival.                                      | No daily reset or rival alert; D1 effectiveness is unmeasured.                                               |
-| Rematch with a revised plan and human counterplay | Rematch preserves the plan; returning to Main Menu lets the player edit it. | Try a different answer to an opponent's pursuit or card timing. | Replay variation is not a guaranteed next-day trigger; bots support practice, not proof of social retention. |
+### What is not proven
 
-No unlock/reward system is added just to fill an application section. Agree the smallest testable next step with the owner and program if these hypotheses fail.
+| Moment               | Built                                      | To verify in V0                                               |
+| -------------------- | ------------------------------------------ | ------------------------------------------------------------- |
+| End of first session | Records, unlock progress, rematch          | Do players rematch without prompting?                         |
+| First week           | Unlock chain, weekly board, familiar names | Do they return, and for which reason?                         |
+| Week 3+              | Long unlock tail (up to 350 points)        | Is rivalry plus collection enough, or is another hook needed? |
+
+**Known risk.** The weekly board only counts matches with two or more simultaneous humans. In a low-traffic World it can stay empty. The plan in section 9 uses scheduled group sessions to measure this directly instead of assuming it.
+
+No wearable rewards, shop or currency are implied. Eligibility records are saved per result for possible future decisions; no distribution is built.
+
+---
 
 ## 5. Social by Design
 
-| Lens                      | Design and evidence                                                                                                                                                                                                  |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repeatable social loop    | A chases B → B evades, protects themselves or deploys a decoy → a throw succeeds or fails → another chase and a shared result invite a rematch.                                                                      |
-| Disappearance test        | Bots preserve the mechanics, but human bluffing, remembered opponents, deliberately chosen pursuit and shared reactions disappear. Human benefit needs observation.                                                  |
-| From strangers to a group | Up to eight seats share a match, visible names/suit colors, holders, effects and ranking. Voice/chat are optional native DCL tools, not required custom systems.                                                     |
-| Quiet hours               | One human plays with seven bots. Humans and bots both run at up to 3.2 m/s before effects. Both use the same effect multipliers, proximity checks and scoring. Bots use open-room steering, not obstacle navigation. |
-| Intended group            | Two humans allow direct counterplay; four to eight are the desired group. Local solo-plus-bots has been owner-tested; controlled multi-human/mobile results remain pending.                                          |
-| Continuity                | Save human records. Persistent crews, relationship tracking and rival notifications are not implemented.                                                                                                             |
-| Drop-in / drop-out        | Seats join before play; no new human takes over a seat mid-round. Disconnected seats become bots and their returning owners can recover them. Deployed reconnect/full-table behavior needs validation.               |
-| Bystander                 | Participants share attacks and results; the opaque home menu is not an external spectator experience.                                                                                                                |
-| Memorable moment          | A pursuer commits to a Shadow clone while its owner escapes, or Chaos escapes one chase but lands beside another carrier. These are designed possibilities, not recorded player testimonials.                        |
-| Bring a friend            | Challenge a known player and adjust the next deck to their tactics; verify that players actually choose to do so.                                                                                                    |
+| Lens                   | Design                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repeatable social loop | A chases B → B dodges, hides or drops a decoy → the throw lands or fails → a new chase begins and the results invite a rematch                                      |
+| Strangers to a group   | Up to eight players share one ship with visible names and suit colors. Native Decentraland voice chat is enabled; quick reactions are available during matches      |
+| Quiet hours            | One human plus seven bots works as practice. Bots use the same speed, effects, range checks and scoring as humans                                                   |
+| Disappearance test     | Bots keep the mechanics alive. What disappears without humans is bluffing, rivalry and shared reactions, which is exactly what V0 tests                             |
+| Drop in / out          | Friends can join during the three-second countdown. A late friend waits for the next match. If someone disconnects, a bot can take over until they reconnect        |
+| Memorable moments      | A pursuer commits to a Shadow decoy while the real player escapes. Chaos teleports you away from one carrier and drops you beside another                           |
+| Bring a friend         | Challenge a known player and adjust your next deck to their habits. The weekly ranking only counts matches with at least two humans, which rewards playing together |
+
+---
 
 ## 6. Mobile-First
 
-| Verb               | Touch                                                                                       | Desktop                                         |
-| ------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Move / aim         | Native joystick; normalized direction and quick turning.                                    | Screen-relative WASD; no cursor-aim dependency. |
-| Throw              | Explicit THROW ALIEN button when an eligible target is near.                                | E; contact alone does nothing.                  |
-| Prepare            | Tap one of nine slots, preview a catalog card, confirm Equip and reorder; whole-item pages. | Same pointer interactions.                      |
-| Activate / reorder | Tap the single ready card or ORDER DECK; movement/game clock continue.                      | F activates; pointer changes order.             |
-| Contain            | Tap the victim-only timed targets; visible sent/hit/miss feedback, no hover required.       | Pointer click with optional hover feedback.     |
-| Regroup            | Tap Rematch/Main Menu or optional emoji reactions.                                          | Same pointer interactions.                      |
+| Verb           | Touch                                                             | Desktop                       |
+| -------------- | ----------------------------------------------------------------- | ----------------------------- |
+| Move           | Native joystick                                                   | WASD (screen-relative)        |
+| Throw          | **THROW ALIEN** button, enabled only with a valid target          | Space                         |
+| Prepare cards  | Tap a slot, preview, **EQUIP CARD**, reorder with Earlier / Later | Same pointer flow             |
+| Play / reorder | Tap the ready card or **ORDER DECK**                              | F to play, pointer to reorder |
+| Contain        | Tap the five lit targets                                          | Click                         |
+| Regroup        | Tap Rematch / Main Menu / reactions                               | Same                          |
 
-**UI:** Bottom-center throw action, reactions to the left and one ready card plus queue control to the right. Top HUD exposes round, danger and numeric score; a latest-only 0.9s top-right notification identifies activated powers/casters. Three round blocks, a portrait-card library, explicit preview/equip details and whole-item pages replace thick native scene scrollbars. Narrow layouts switch panes instead of shrinking three columns together. Device insets apply once; native DCL account/chat/settings remain native.
+No hover or cursor aim is required anywhere. A fixed-heading, player-centered camera keeps the view stable and readable on a phone. Layouts switch panes on narrow screens instead of shrinking columns.
 
-**Performance targets, not certification:** 30 fps on a named mobile device/client and 60 fps on recommended desktop hardware. Record device/OS/client, load time, frame pacing, input latency and memory through a match and repeated rematches. Profile the eight-player/Shadow peak, transparency and UI around native controls. Actual device measurements are pending.
+**Performance targets.** 30 fps on a named mobile device and client, 60 fps on recommended desktop hardware. V0 records device, OS, client, load time, frame pacing, input latency and memory over full matches and repeated rematches (week 4).
 
-**Technical limits:** Eight approved parcels (4×2, 64×32m); movement is a centered 30×15m open room, X 1–31 / Z 8.5–23.5. The controller does not infer obstacles from GLB colliders. No new map divisions, portals, custom shader, VAT or external backend is claimed. Authoritative-server/camera/audio/blending support needs native mobile testing; compilation is not platform acceptance.
+**Technical limits.** Eight parcels (4×2, 64×32 m). Movement takes place in the authored ship. Players and bots respect the same prop collisions. Bots steer locally around obstacles. The scene uses Decentraland's authoritative multiplayer server; there is no external backend.
+
+---
 
 ## 7. World, Look & Story
 
-**Story:** A baby alien has hatched aboard the spaceship. The crew tries to avoid its attacks while competing for the highest score across three rounds. The first two takeovers are contained; the third ends the match. Holding longer does not increase points.
+**Story.** A baby alien, the Riftling, has hatched aboard the ship. The crew has to survive three rounds of its attacks while competing for the top score.
 
-**Look:** Eight colored low-poly astronaut proxies share a spaceship and a standing/sitting introduction before running play. Authored in-place running/carrying loops are integrated. A suit-reveal zoom identifies the local astronaut; the tracked drone supports pursuit and lateral attack close-ups make consequences visible. Sci-fi notched frames, gradients, transparent reaction/power art and numeric feedback form the UI language.
+![Two astronauts pass the Riftling](../assets/Images/ui/story/pass.jpg)
 
-**Known presentation gaps:** The Riftling has a rigged in-game model, the opening has four illustrated scenes, and card art uses the shared low-poly palette. Freeze uses an atlas-preserving chilled material; Invisible uses an owner-only ghost. Final assets, blending, alpha sorting and touch readability still require native review. Concept art and tests are not evidence of final render quality.
+**Look.** Eight colored low-poly astronauts share one spaceship containment room. Authored run and carry animations, a rigged Riftling, illustrated story panels and a sci-fi UI with notched frames and card art share one palette. Camera moments (suit reveal, pursuit close-ups, the attack cinematic) make every consequence visible to the whole table.
+
+**Audio.** The scene includes music and sound effects.
+
+---
 
 ## 8. Audience & Comparables
 
-**Audience:** Casual competitive party-game players who enjoy short movement-based pursuit with tactical powers, alone for practice or together for social counterplay. Not a deep RPG, parkour campaign, token economy or paid-power game.
+**Audience.** Casual competitive players who like short, movement-based pursuit with light tactics, alone for practice or in a group for counterplay. Not a deep RPG, a parkour campaign, a token economy or a pay-to-win game.
 
-**First group:** Invite a small group to the test World for a scheduled observation session. No Discover placement, organic acquisition, event attendance or return rate is promised.
+**First group.** A small invited group in scheduled sessions (see section 9). No Discover placement, organic acquisition or event attendance is assumed.
 
-| Comparable                           | Creator observation                                                                                                                       | Lesson for Alienzone                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Shroom Zom — 8/10                    | Strong atmosphere and musical-platform puzzle; triggering/reset feedback and a next-day motive were unclear.                              | Make throws, pickups and state changes legible; clever interactions alone do not establish retention.  |
-| Old McTiger's Farm — 2/10            | Onboarding and spending/progression were unclear; inventory/shop appeared unavailable during the visit, and art styles felt inconsistent. | Avoid dead-end menus, explain what points achieve and maintain coherent assets.                        |
-| Antrom RPG / Dice Masters — 7/10     | Skippable voiced lore, players, daily systems and crafting; dense menus and UI overlaps increased effort.                                 | Keep the optional tutorial readable and distinguish visible return motivation from measured retention. |
-| Traditional hot potato / running tag | A visible threat and deadline explain pursuit; instant elimination and idle waiting can sideline friends.                                 | Keep all players through three attacks; use movement, cards and collection during non-holder time.     |
+**Reference points.** Observations from games I played in the Featured list, and what each taught me:
 
-These are the owner's qualitative observations, not competitor analytics or independent asset judgments. Featured eligibility, exact play durations, 90-minute total and second-day visits are not fully confirmed. See [research notes](PLAYTEST_NOTES.md); do not fabricate missing records.
+| Game                      | What I noticed                                                                                                         | What it means for Alienzone                                                                                |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Shroom Zom                | Strong atmosphere and a clever musical puzzle, but unclear reset feedback and no obvious reason to return the next day | A clever mechanic doesn't create a return reason by itself, so Alienzone shows the next unlock in Progress |
+| Old McTiger's Farm        | Onboarding and the purpose of points were unclear; inventory and shop felt unavailable; art styles were inconsistent   | Every menu must lead somewhere. Unlock requirements are shown, and one asset palette is used throughout    |
+| Antrom RPG / Dice Masters | Skippable lore, daily systems and crafting gave return reasons, but dense menus and overlapping UI added effort        | Keep the intro skippable and the menus readable                                                            |
+| Classic tag / hot potato  | A visible threat and a deadline explain themselves, but elimination leaves friends waiting                             | Nobody is eliminated; non-holders always have something to do                                              |
 
-## 9. 4 Week Plan (v1 scope)
+These are my own play observations, not competitor analytics. The application is where I will report verified visit dates, durations and return visits.
 
-The template heading is retained, but the requested round is **V0**. This is a proposed sequence of questions from the existing prototype, not an agreed four-week V0 contract or V1 award. Scope, dates and deliverables must be agreed with Creator Success. Publish and verify the application test World before submitting; this plan does not substitute for that prerequisite.
+---
 
-| Stage             | Question                                                                                               | Smallest test and decision evidence                                                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1 — Comprehension | Can new players prepare three round decks, move, throw and explain scoring without live coaching?      | Observe a small cold-player group, recording prompts needed, first valid throw, rejection confusion and a score explanation. Fix communication issues before adding mechanics. |
-| 2 — Social loop   | Do human pursuit, deception and powers cause meaningful choices and voluntary rematches?               | Observe a multi-human session against solo/bot baseline, plus Echo, Chaos, anti-return and disconnect cases. Record actual decisions and rematches, not only opinions.         |
-| 3 — Return        | Does a saved rival/record or a revised deck motivate an actual later visit?                            | Invite a follow-up without promising rewards; record who returns, what they seek and whether it occurs without prompting. D1 evidence is distinct from same-session replay.    |
-| 4 — Delivery      | Does the same core interaction remain readable and responsive in the deployed World on desktop/mobile? | Test loading, full matches, repeated navigation/rematches, server restart/persistence and peak effects. Record device data, failures and known limitations.                    |
+## 9. 4-Week Plan (V0)
 
-**Scoring question:** Does rewarding coins and accepted activations support the chase, or let players ignore the alien and farm easier points? Observe behavior before proposing another score change. The GDD updates no rule.
+V0 is a validation cycle on the existing game, organized around the three questions in section 0. Scope and dates are proposed and open to agreement with Creator Success. Each week ends with a fix pass on whatever the sessions revealed, before the next set of questions.
 
-**Continuation signals:** Unprompted repeated loops, intentional counterplay, understanding of ownership/range, and a specific goal on return. No numeric program-pass threshold or retention result is claimed. Proposed observation records live in [Metrics](../docs/METRICS.md).
+| Week              | Question                                                                       | Test                                                                                                                        | Evidence recorded                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 1 — Comprehension | Can new players prepare, move, throw and explain scoring without coaching?     | Observe a small group of cold players, one first match each, no help unless asked                                           | Prompts needed, time to first valid throw, rejected-throw confusion, each player's own explanation of scoring  |
+| 2 — Social loop   | Do humans change decisions and rematch voluntarily?                            | Scheduled 2–8 human sessions, compared with a solo-plus-bots baseline. Include Echo, Chaos, a disconnect and a late arrival | Actual chases, counterplay, deck changes between matches, voluntary rematches, how the group coordinates entry |
+| 3 — Return        | Does the unlock chain and weekly board bring people back?                      | Invite week-1 and week-2 players back with no reward promised                                                               | Who returns unprompted, what they came for, Progress and ranking use, number of qualifying weekly matches      |
+| 4 — Delivery      | Is the same experience readable and responsive on a real phone and on desktop? | Full matches and repeated rematches on a named mobile device, plus a server restart and persistence check                   | Device and client, frame pacing, load time, input latency, failures and known limits                           |
 
-**Not building without a new scope decision:** Wearable rewards, shop/currency, wearable-gated powers, portals, divided-map navigation, more cards, external matchmaking or paid advantages. Final presentation work remains subject to asset review and device budgets.
+**Proposed playtest indicators**
 
-**Top risk and fallback:** The game may produce enjoyable immediate rematches without a credible next-day goal. If observed, agree one small social/progression experiment with the owner and program rather than hiding the gap behind more content. Native mobile performance and deployed human/persistence behavior remain technical release gates.
+- Most cold players make a valid throw in their first round and can say how points work without help.
+- Human sessions produce at least one voluntary rematch.
+- At least some invited players return on another day without being reminded.
 
-**Submission status:** Mechanic documentation is current, not a claim of application completion. Confirm contact/age/content rights, genuine research visits, reviewer access, the deployed World link and real playtest evidence before submission. No deployment or application is performed by updating this repository.
+**Scoring question to watch.** Coins and card activations each give +1, so players could ignore the alien and farm. I will measure the share of points from coins and activations versus throws. If it dominates, I'll propose one score adjustment and test it, rather than adding content.
+
+**Not in V0 scope.** Wearable rewards, shop or currency, portals, a divided map, more cards, external matchmaking or paid advantages.
+
+**Top risk and fallback.** The game may deliver good same-session rematches without a real next-day goal, or the weekly board may be too empty to motivate anyone. If that shows up in weeks 2–3, I'll agree one small social or progression experiment with Creator Success instead of adding more content.
+
+**V0 deliverables.** A short findings report with the evidence above, the fixes made after each week's sessions, and an updated GDD with the decision on what to build next.

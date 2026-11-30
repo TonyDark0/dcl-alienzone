@@ -12,7 +12,7 @@ Play New Match opens a touch-compatible deck builder **before joining the match*
 | Epic     | Red    | Each type can occupy only one slot across the entire match | Chaos, Shadow, Symbiosis, Vacune, Dash, Encore, Decoy Coin, Pulse, Anchor, Swap, Camo |
 | Rare     | Purple | Shared board pickups only, never selectable in a deck      | Turbo, Echo                                                                           |
 
-Skip's General classification and Symbiosis/Vacune's Epic classification are implementation assumptions announced to the owner. General duplicates are permitted within the three-slot limit; Epic duplicates are rejected across all nine slots. The server verifies ownership of all equipped Epics. See [unlock order and daily requirements](PROGRESSION_PROPOSAL.md).
+Skip's General classification and Symbiosis/Vacune's Epic classification are implementation assumptions announced to the owner. General duplicates are permitted within the three-slot limit; Epic duplicates are rejected across all nine slots. The server verifies ownership of all equipped Epics. See [unlock order and milestones](PROGRESSION.md).
 
 Each round activates only its own planned deck. Discard **all** remaining cards at takeover, including unused and active cards. Replace with the next prepared deck when the next round starts. F / touch activates the first available card; ordinary live reordering changes only the current round and does not pause anything. The existing five-second first-round review remains after seating. A shared 1.2s activation cooldown remains.
 
