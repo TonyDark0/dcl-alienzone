@@ -1,14 +1,14 @@
-# DSL Alienson
+# DCL Alien Zone
 
-|                           |                                                                                                                                                                               |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public experience title   | DSL Alienson. IP and [Content Policy](https://decentraland.org/content/) owner declaration pending. See [license](../LICENSE) and [asset notices](../THIRD_PARTY_NOTICES.md). |
-| Deployment target         | [alienzone.dcl.eth](https://decentraland.org/jump?realm=alienzone.dcl.eth)                                                                                                    |
-| Studio / team name        | DSL Alienson, led by Tony Darko                                                                                                                                               |
-| Date                      | November 30, 2026                                                                                                                                                             |
-| Contact (Discord + email) | .tonydarko · [tonydarko.ventas@gmail.com](mailto:tonydarko.ventas@gmail.com)                                                                                                  |
+|                           |                                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public experience title   | DCL Alien Zone. IP and [Content Policy](https://decentraland.org/content/) owner declaration pending. See [license](../LICENSE) and [asset notices](../THIRD_PARTY_NOTICES.md). |
+| Deployment target         | [alienzone.dcl.eth](https://decentraland.org/jump?realm=alienzone.dcl.eth)                                                                                                      |
+| Studio / team name        | DCL Alien Zone, led by Tony Darko                                                                                                                                               |
+| Date                      | November 30, 2026                                                                                                                                                               |
+| Contact (Discord + email) | .tonydarko · [tonydarko.ventas@gmail.com](mailto:tonydarko.ventas@gmail.com)                                                                                                    |
 
-**Name screening (November 30, 2026).** The web and storefront search found no game with both the exact title DSL Alienson and the same pass-the-alien gameplay. [Alien Zone Plus](https://play.google.com/store/apps/details?id=com.alienzoneplus) surfaced because of the similar name. It is a stage-based action RPG shooter with a different visual design and combat loop. DSL Alienson uses a low-poly ship, a shared fuse, player-to-player throws and round decks.
+**Name screening (November 30, 2026).** The web and storefront search found no game with both the exact title DCL Alien Zone and the same pass-the-alien gameplay. [Alien Zone Plus](https://play.google.com/store/apps/details?id=com.alienzoneplus) surfaced because of the similar name. It is a stage-based action RPG shooter with a different visual design and combat loop. DCL Alien Zone uses a low-poly ship, a shared fuse, player-to-player throws and round decks.
 
 ![Blue and pink astronauts passing the Riftling](../images/alienzone-launch.jpg)
 
@@ -138,11 +138,11 @@ The ship and props use modular low-poly assets and a shared Decentraland palette
 
 **Deliberately not for.** Players looking for a long campaign or gear grind.
 
-|                        | Comparable A — Antrom RPG / Dice Masters (Decentraland)         | Comparable B — outside Decentraland           |
-| ---------------------- | --------------------------------------------------------------- | --------------------------------------------- |
-| What works             | The creator saw a skippable opener and a visible daily chest.   | TBD: game title and first-hand observations.  |
-| What does not fit      | Dense menus added friction during the reported visit.           | TBD: what would add friction for our players. |
-| What we do differently | Keep the opener optional and put the next reward on one screen. | TBD: what DSL Alienson would do differently.  |
+|                        | Comparable A — Antrom RPG / Dice Masters (Decentraland)         | Comparable B — outside Decentraland            |
+| ---------------------- | --------------------------------------------------------------- | ---------------------------------------------- |
+| What works             | The creator saw a skippable opener and a visible daily chest.   | TBD: game title and first-hand observations.   |
+| What does not fit      | Dense menus added friction during the reported visit.           | TBD: what would add friction for our players.  |
+| What we do differently | Keep the opener optional and put the next reward on one screen. | TBD: what DCL Alien Zone would do differently. |
 
 ## 9. 4 Week Plan (V0)
 
