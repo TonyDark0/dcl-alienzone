@@ -64,7 +64,12 @@ assets/Models/gameplay/az_prp_alien_egg_center_v001.glb
 assets/Models/vfx/az_vfx_takeover_cloud_v001.glb
 assets/Images/ui/scifi/v001/
 assets/Images/ui/scifi/v002/
-assets/Images/ui/cards/*_v001.png
+assets/Images/ui/cards/az_card_chaos_v001.png
+assets/Images/ui/cards/az_card_echo_v001.png
+assets/Images/ui/cards/az_card_freeze_v001.png
+assets/Images/ui/cards/az_card_hidden_watch_v001.png
+assets/Images/ui/cards/az_card_reverse_v001.png
+assets/Images/ui/cards/az_card_skip_v001.png
 assets/Images/ui/branding/az_logo_alienzone_v001.png
 assets/Images/ui/branding/az_logo_alienzone_arcade_v002.png
 assets/Images/textures/az_tex_gameplay_color_atlas_v001.png
