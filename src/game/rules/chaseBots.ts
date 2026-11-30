@@ -1,3 +1,4 @@
+import { clearOfProps } from './shipGeometry'
 import type { SeatId } from '../model/types'
 import { CHASE_CONFIG, chaseSpeedMultiplier, type ChasePlayer } from './chase'
 import type { ChaseCoin } from './chaseCoins'
@@ -28,7 +29,7 @@ export function roundStarter(seed: number, roundIndex: number, seats: number): S
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 
 function intercept(player: ChasePlayer, now: number) {
-  const lead = player.moving ? CHASE_CONFIG.speed * chaseSpeedMultiplier(player, now) * 0.3 : 0
+  const lead = player.moving ? CHASE_CONFIG.speed * chaseSpeedMultiplier(player, now) * 0.15 : 0
   return {
     x: Math.max(CHASE_CONFIG.minX, Math.min(CHASE_CONFIG.maxX, player.x + Math.sin(player.yaw) * lead)),
     z: Math.max(CHASE_CONFIG.minZ, Math.min(CHASE_CONFIG.maxZ, player.z + Math.cos(player.yaw) * lead))
@@ -63,10 +64,17 @@ export function planChaseBot(
   if (target) {
     // Near enough to throw: don't lead past a stationary/turning target.
     const aim = distance(self, target) < 2 ? target : intercept(target, now)
+    const direct = Math.atan2(aim.x - self.x, aim.z - self.z)
+    const angles = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 2, -2, Math.PI]
+    const heading = angles
+      .map((offset) => direct + offset)
+      .find((yaw) =>
+        [0.35, 0.7, 1.05].every((d) => clearOfProps(self.x + Math.sin(yaw) * d, self.z + Math.cos(yaw) * d))
+      )
     return {
       target: target.seatId,
       targetUntil: memory?.target === target.seatId && memory.targetUntil > now ? memory.targetUntil : now + 1.25,
-      heading: Math.atan2(aim.x - self.x, aim.z - self.z)
+      heading: heading ?? direct
     }
   }
 
@@ -97,7 +105,8 @@ export function planChaseBot(
       next.z - CHASE_CONFIG.minZ,
       CHASE_CONFIG.maxZ - next.z
     )
-    if (edge < 0.25) continue
+    if (edge < 0.25 || !clearOfProps(next.x, next.z) || !clearOfProps((next.x + self.x) / 2, (next.z + self.z) / 2))
+      continue
     const clearance = threats.length ? Math.min(...threats.map((other) => distance(next, intercept(other, now)))) : 8
     const crowd = visible.reduce((cost, other) => cost + Math.max(0, 1.8 - distance(next, other)), 0)
     const continuity = memory ? Math.cos(yaw - memory.heading) * 0.25 : 0

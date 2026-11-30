@@ -1,3 +1,4 @@
+import { clearOfProps } from '../src/game/rules/shipGeometry'
 import { describe, expect, it } from 'vitest'
 import { GAME_CONFIG } from '../src/config/gameConfig'
 import { ChaseMatchEngine } from '../src/game/runtime/chaseMatchEngine'
@@ -9,9 +10,7 @@ function game(seed = 71, allCards = true) {
   const g = allCards ? new ChaseMatchEngine(seed, `chase-${seed}`, CHASE_CARD_TYPES) : new ChaseMatchEngine(seed)
   g.join('human', 'PLAYER')
   g.ready()
-  g.advance(
-    GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + CHASE_CONFIG.deckSetupSeconds
-  )
+  g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds)
   for (const seat of g.state.seats) {
     seat.isBot = false
     seat.hand = []
@@ -223,7 +222,8 @@ describe('running round lifecycle', () => {
       card = give(g, 0, 'TURBO'),
       now = g.state.now
     const p = g.state.arena!.players[0]
-    p.x = p.z = 16
+    p.x = 8
+    p.z = 16
     p.yaw = 0
     expect(g.activate(0, card.id, 'ORIGINAL').accepted).toBe(false)
     g.state.arena!.powers = [{ id: 'turbo-test', type: 'TURBO', x: p.x, z: p.z, opensAt: now }]
@@ -330,14 +330,25 @@ describe('running round lifecycle', () => {
       for (let step = 0; step < 520; step++) {
         g.advance(0.25)
         expect(new Set(g.state.aliens.map((a) => a.holderSeatId)).size).toBe(g.state.aliens.length)
-        for (const p of g.state.arena!.players) {
-          expect(
-            p.x >= CHASE_CONFIG.minX && p.x <= CHASE_CONFIG.maxX && p.z >= CHASE_CONFIG.minZ && p.z <= CHASE_CONFIG.maxZ
-          ).toBe(true)
+        const arena = g.state.arena!
+        expect(
+          arena.players.every(
+            (p) =>
+              p.x >= CHASE_CONFIG.minX &&
+              p.x <= CHASE_CONFIG.maxX &&
+              p.z >= CHASE_CONFIG.minZ &&
+              p.z <= CHASE_CONFIG.maxZ &&
+              clearOfProps(p.x, p.z)
+          )
+        ).toBe(true)
+        if (step % 20 === 0) {
+          expect([...(arena.coins ?? []), ...(arena.powers ?? [])].every((p) => clearOfProps(p.x, p.z, 0.85))).toBe(
+            true
+          )
         }
       }
       expect(g.state.phase).toBe('MATCH_RESULT')
       expect(g.state.takeovers).toBe(3)
     }
-  })
+  }, 30000)
 })

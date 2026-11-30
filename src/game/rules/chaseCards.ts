@@ -12,10 +12,17 @@ export const CHASE_CARD_TYPES = [
   'TURBO',
   'SHADOW',
   'SYMBIOSIS',
+  'DASH',
+  'ENCORE',
+  'DECOY_COIN',
+  'ANCHOR',
+  'PULSE',
+  'SWAP',
+  'CAMO',
   'VACUNE'
 ] as const
 export type ChaseCardType = (typeof CHASE_CARD_TYPES)[number]
-export const STARTER_CARDS: readonly ChaseCardType[] = ['FREEZE', 'SKIP', 'INVISIBLE']
+export const STARTER_CARDS: readonly ChaseCardType[] = ['FREEZE', 'SKIP', 'INVISIBLE', 'HIDDEN_WATCH']
 export const CHASE_CARD_DETAILS: Record<
   ChaseCardType,
   {
@@ -26,6 +33,13 @@ export const CHASE_CARD_DETAILS: Record<
     starter: boolean
   }
 > = {
+  DASH: { ...CARD_DETAILS.DASH, rarity: 'EPIC', starter: false },
+  ENCORE: { ...CARD_DETAILS.ENCORE, rarity: 'EPIC', starter: false },
+  DECOY_COIN: { ...CARD_DETAILS.DECOY_COIN, rarity: 'EPIC', starter: false },
+  ANCHOR: { ...CARD_DETAILS.ANCHOR, rarity: 'EPIC', starter: false },
+  PULSE: { ...CARD_DETAILS.PULSE, rarity: 'EPIC', starter: false },
+  SWAP: { ...CARD_DETAILS.SWAP, rarity: 'EPIC', starter: false },
+  CAMO: { ...CARD_DETAILS.CAMO, rarity: 'EPIC', starter: false },
   TURBO: {
     ...CARD_DETAILS.TURBO,
     rarity: 'RARE',
@@ -72,7 +86,7 @@ export const CHASE_CARD_DETAILS: Record<
     starter: true,
     description: 'Invisible to others for 10s, except players using Vacune. Not immune to throws.'
   },
-  HIDDEN_WATCH: { ...CARD_DETAILS.HIDDEN_WATCH, rarity: 'GENERAL', starter: false },
+  HIDDEN_WATCH: { ...CARD_DETAILS.HIDDEN_WATCH, rarity: 'GENERAL', starter: true },
   CHAOS: {
     ...CARD_DETAILS.CHAOS,
     description:

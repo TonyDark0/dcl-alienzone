@@ -1,3 +1,4 @@
+import { rankMatchSeats } from '../src/game/rules/matchRanking'
 import { describe, expect, it } from 'vitest'
 
 import type { SeatState } from '../src/game/model/types'
@@ -36,4 +37,17 @@ describe('leaderboard persistence helpers', () => {
       wins: 2
     })
   })
+})
+
+it('shares ranks for an exact tie and uses passes to break a points tie', () => {
+  const seats = [
+    { id: 0, heat: 10, takeovers: 0, successfulPasses: 2 },
+    { id: 1, heat: 10, takeovers: 0, successfulPasses: 3 },
+    { id: 2, heat: 10, takeovers: 0, successfulPasses: 3 }
+  ]
+  expect(rankMatchSeats(seats).map(({ seat, rank }) => [seat.id, rank])).toEqual([
+    [1, 1],
+    [2, 1],
+    [0, 3]
+  ])
 })

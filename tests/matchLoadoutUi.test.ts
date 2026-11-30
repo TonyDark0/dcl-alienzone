@@ -11,7 +11,8 @@ vi.mock('@dcl/sdk/react-ecs', () => ({
   Label: 'Label'
 }))
 vi.mock('../src/presentation/audioDirector', () => ({ playUiSound: vi.fn() }))
-import { validateLoadout } from '../src/game/rules/loadouts'
+import { createProgressionProfile } from '../src/game/rules/progression'
+import { DECK_CARD_TYPES, validateLoadout } from '../src/game/rules/loadouts'
 
 type Node = { type: unknown; props: any; children: Node[] }
 const nodes = (node: Node, visible = false): Node[] =>
@@ -24,12 +25,15 @@ beforeEach(async () => {
   Editor = (await import('../src/ui/components/MatchLoadoutEditor')).MatchLoadoutEditor
 })
 
-function harness(narrow = false) {
+function harness(narrow = false, unlocked = true) {
   const confirm = vi.fn(),
     back = vi.fn()
   const render = (visible = false) =>
     nodes(
       Editor({
+        profile: unlocked
+          ? { ...createProgressionProfile(), unlockedCards: [...DECK_CARD_TYPES] }
+          : createProgressionProfile(),
         compact: true,
         viewport: narrow ? { width: 800, height: 1000, mobile: false } : { width: 1600, height: 720, mobile: true },
         onBack: back,
@@ -52,6 +56,14 @@ function harness(narrow = false) {
 }
 
 describe('preview / equip round-deck workshop', () => {
+  it('lets a fresh profile inspect Chaos but rejects equip even if its handler is called', () => {
+    const h = harness(false, false)
+    h.tier('EPIC')
+    h.press('loadout-preview:CHAOS')
+    expect(h.find('loadout-equip').props.disabled).toBe(true)
+    h.press('loadout-equip')
+    expect(h.find('loadout-slot:0:0').props.type).toBe('FREEZE')
+  })
   it('shows nine slots and whole portrait cards with separate preview and equip, never a hidden immediate replacement', () => {
     const h = harness()
     const slots = h.render().filter((n) => String(n.props.interactionId).startsWith('loadout-slot:'))
@@ -60,24 +72,24 @@ describe('preview / equip round-deck workshop', () => {
     for (const round of [1, 2, 3]) expect(h.render().some((n) => n.props.value === `ROUND ${round}`)).toBe(true)
     expect(h.find('loadout-move:-1').props.disabled).toBe(true)
     const catalog = h.render().filter((n) => String(n.props.interactionId).startsWith('loadout-preview:'))
-    expect(catalog).toHaveLength(3)
+    expect(catalog).toHaveLength(10)
     expect(catalog.every((n) => n.props.portrait && n.props.height > n.props.width)).toBe(true)
     h.tier('EPIC')
     h.press('loadout-preview:SHADOW')
     h.press('loadout-confirm')
     expect(h.confirm.mock.calls[0][0][0][0]).toBe('FREEZE')
-    expect(h.render().some((n) => n.props.value === 'CARD PREVIEW · NOT EQUIPPED')).toBe(true)
+    expect(h.find('loadout-equip').props.label).toBe('EQUIP CARD')
     h.press('loadout-equip')
     expect(h.find('loadout-slot:0:0').props.type).toBe('SHADOW')
     expect(h.find('loadout-equip').props.disabled).toBe(true)
-    expect(h.render().some((n) => n.props.value === 'EQUIPPED IN THIS SLOT')).toBe(true)
+    expect(h.find('loadout-equip').props.label).toBe('EQUIPPED')
   })
-  it('reaches all eight deck cards through filters/pages, excluding Rare pickups', () => {
+  it('reaches all fifteen deck cards through filters/pages, excluding Rare pickups', () => {
     const h = harness(),
       all: string[] = []
     for (const category of ['GENERAL', 'EPIC'] as const) {
       h.tier(category)
-      for (const index of [0, 1]) {
+      for (let index = 0; index < h.render().find((n) => n.props.id === 'loadout-catalog')!.props.count; index++) {
         h.page(index)
         all.push(
           ...h
@@ -87,10 +99,21 @@ describe('preview / equip round-deck workshop', () => {
         )
       }
     }
-    expect(all).toHaveLength(8)
-    expect(new Set(all).size).toBe(8)
+    expect(all).toHaveLength(15)
+    expect(new Set(all).size).toBe(15)
     expect(all).not.toContain('TURBO')
     expect(all).not.toContain('DUPLICATE')
+  })
+  it('shows both board pickups in All as read-only previews', () => {
+    const h = harness()
+    for (const type of ['TURBO', 'DUPLICATE']) {
+      if (type === 'DUPLICATE') h.page(1)
+      h.press('loadout-preview:' + type)
+      expect(h.find('loadout-equip')).toBeUndefined()
+      expect(h.render().some((n) => n.props.value === 'Board pickup only')).toBe(true)
+    }
+    h.press('loadout-confirm')
+    expect(validateLoadout(h.confirm.mock.calls[0][0])).toBe(true)
   })
   it('previews occupied Epics, blocks duplicate equip even through a stale callback, edits only its selected round/slot', () => {
     const h = harness()
@@ -99,11 +122,11 @@ describe('preview / equip round-deck workshop', () => {
     h.press('loadout-equip')
     h.press('loadout-slot:1:1')
     h.press('loadout-preview:SHADOW')
-    expect(h.find('loadout-preview:SHADOW').props.actionLabel).toBe('USED R1 / C1')
+    expect(h.render().some((n) => String(n.props.value).includes('USED IN R1'))).toBe(true)
     expect(h.find('loadout-equip').props.disabled).toBe(true)
     h.press('loadout-equip')
     expect(h.find('loadout-slot:1:1').props.type).toBe('SKIP')
-    h.page(1)
+    h.page(0)
     h.press('loadout-preview:VACUNE')
     h.press('loadout-equip')
     h.press('loadout-move:-1')
@@ -132,7 +155,7 @@ describe('preview / equip round-deck workshop', () => {
     expect(h.render(true).some((n) => n.props.value === 'CARD LIBRARY')).toBe(true)
     h.tier('EPIC')
     h.press('loadout-preview:SHADOW')
-    expect(h.render(true).some((n) => n.props.value === 'CARD PREVIEW · NOT EQUIPPED')).toBe(true)
+    expect(h.render(true).some((n) => n.props.interactionId === 'loadout-equip')).toBe(true)
     h.press('loadout-equip')
     expect(h.render(true).filter((n) => String(n.props.interactionId).startsWith('loadout-slot:'))).toHaveLength(9)
     expect(h.find('loadout-slot:2:1').props.type).toBe('SHADOW')

@@ -4,10 +4,12 @@ import {
   engine,
   Entity,
   InputModifier,
+  MeshRenderer,
+  Material,
   TouchScreenControls,
   Transform
 } from '@dcl/sdk/ecs'
-import { Vector3 } from '@dcl/sdk/math'
+import { Vector3, Color4 } from '@dcl/sdk/math'
 
 import type { MatchPhase } from '../game/model/types'
 import { clearArenaActors, createArenaActors, updateArenaActors } from '../presentation/arenaActors'
@@ -56,6 +58,20 @@ export function setupSceneLifecycle() {
   TouchScreenControls.hideAll()
   TouchScreenControls.showJoystick()
   TouchScreenControls.hideCrosshair()
+  // A black enclosure around the original room masks the native sky and ground.
+  for (const [x, y, z, w, h, d] of [
+    [24, 0.012, 16, 47.98, 0.02, 31.98],
+    [24, 28, 16, 47.98, 0.02, 31.98],
+    [0.016, 14, 16, 0.02, 28, 31.98],
+    [47.984, 14, 16, 0.02, 28, 31.98],
+    [24, 14, 0.016, 47.98, 28, 0.02],
+    [24, 14, 31.984, 47.98, 28, 0.02]
+  ]) {
+    const surface = engine.addEntity()
+    Transform.create(surface, { position: Vector3.create(x, y, z), scale: Vector3.create(w, h, d) })
+    MeshRenderer.setBox(surface)
+    Material.setBasicMaterial(surface, { diffuseColor: Color4.create(0, 0, 0, 1) })
+  }
   createAvatarHideArea()
 }
 
@@ -108,8 +124,8 @@ export function updateSceneLifecycle(phase: MatchPhase, deltaSeconds: number) {
   if (arenaRoot !== null) {
     clearArenaCoins()
     clearArenaPowers()
+    clearArenaActors()
     engine.removeEntityWithChildren(arenaRoot)
     arenaRoot = null
-    clearArenaActors()
   }
 }

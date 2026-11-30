@@ -1,0 +1,15 @@
+# Updating Alien Zone without resetting player records
+
+Production updates keep the existing Decentraland World and Storage keys. The public launch uses its own ranking namespace for the general and weekly boards. Historical test results remain outside both public boards. New releases keep the public namespace stable. Rankings use per-match keys, like personal receipts. The server can rebuild rankings from those keys without rewriting a shared table. Retain receipt IDs, versions and the historical baseline when migrating storage.
+
+Preview play and public competition should have separately configured namespaces before formal launch. This release retains historical receipts and player unlocks. A future reset of the owner's testing score should use a per-account ranking cutoff, audited against the authenticated account, after preview and production records are distinguished. Apply the cutoff to both ranking views and the legacy row for that account. Keep unlock ownership, visits and other players' records. Test this with a dry run before applying it to production.
+
+## Adding content
+
+| Content    | Stable contract                                                                                                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cards      | Preserve existing card IDs in decks, receipts and unlock history. Add new IDs and append unlock milestones. Treat missing or retired IDs as a loadout migration with a starter fallback. Version balance changes independently of content IDs.                                            |
+| Maps       | Assign stable map IDs and pin the chosen map for the match. Publish geometry, collision footprints, bounds, spawn points and camera anchors together. Validate spawn reachability and projectile collisions before enabling a map. Keep the current ship as the default during migration. |
+| Astronauts | Keep stable avatar IDs and data for normal, carrier and status-effect presentation. Verify a shared compatible rig and the required running, holding, pass and takeover clips. Resolve cosmetic selection independently of hit radius, points and rankings.                               |
+
+Before a release, test existing decks and receipts against the new build, test an older receipt replay, and verify at least two clients through a save retry and a rematch. The default ship definition groups its stable ID, model, bounds and collider footprints. New receipts record that map ID and the rules version. Existing receipts retain their original meaning. Map selection and cosmetic ownership can be added when the first additional assets are ready.

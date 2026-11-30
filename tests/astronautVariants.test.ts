@@ -46,8 +46,6 @@ describe('astronaut skin assignment', () => {
 
   it('embeds the complete runtime clip set in every astronaut GLB', () => {
     const requiredClips = [
-      'AST_IDLE_SEATED',
-      'AST_SIT_DOWN',
       'AST_IDLE_STANDING',
       'AST_TAKEOVER',
       'AST_HOLD_SAFE',
@@ -60,6 +58,8 @@ describe('astronaut skin assignment', () => {
       const glb = readGlbJson(assetPath)
       const clips = new Map((glb.animations ?? []).map((animation) => [animation.name, animation]))
 
+      expect(clips.has('AST_SIT_DOWN')).toBe(false)
+      expect(clips.has('AST_IDLE_SEATED')).toBe(false)
       for (const clipName of requiredClips) expect(clips.has(clipName), `${assetPath}: ${clipName}`).toBe(true)
 
       for (const [name, expectedDuration] of Object.entries(ASTRONAUT_CLIP_SECONDS)) {

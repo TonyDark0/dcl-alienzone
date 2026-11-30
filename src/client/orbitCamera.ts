@@ -10,6 +10,8 @@ import {
 } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
 
+import { CHASE_CONFIG } from '../game/rules/chase'
+import { clearOfProps } from '../game/rules/shipGeometry'
 import type { SeatId } from '../game/model/types'
 import { getRenderedSeatPose, getSeatWorldPosition } from '../presentation/arenaActors'
 import { globalDronePose, trackedDronePose } from '../presentation/chaseCameraMath'
@@ -20,8 +22,8 @@ const TAKEOVER_ENTER_SECONDS = 0.48
 const TAKEOVER_RETURN_AT_SECONDS = 4.15
 const TAKEOVER_RETURN_SECONDS = 0.62
 const LOCAL_SHAKE_METERS = 0.035
-const INTRO_HOLD_SECONDS = 0.6
-const INTRO_ZOOM_SECONDS = 1.8
+const INTRO_HOLD_SECONDS = 0.15
+const INTRO_ZOOM_SECONDS = 0.95
 
 type CinematicMode = 'ORBIT' | 'ENTERING' | 'HOLDING' | 'RETURNING' | 'LOCKED_HOME'
 
@@ -55,6 +57,7 @@ function cloneVector(value: Vector3): Vector3 {
 }
 
 function mix(from: Vector3, to: Vector3, amount: number): Vector3 {
+  if (amount === 1) return cloneVector(to)
   return Vector3.create(
     from.x + (to.x - from.x) * amount,
     from.y + (to.y - from.y) * amount,
@@ -115,9 +118,9 @@ function updateIntroCamera(dt: number): boolean {
   const yaw = state.arena?.players[state.localSeatId]?.yaw ?? 0
   // Front/three-quarter view inside the seat ring, not behind the room's walls.
   const position = Vector3.create(
-    astronaut.x + Math.sin(yaw) * 1.6 + Math.cos(yaw) * 0.8,
+    astronaut.x + Math.sin(yaw) * 2.65 + Math.cos(yaw) * 0.25,
     astronaut.y + 1.9,
-    astronaut.z + Math.cos(yaw) * 1.6 - Math.sin(yaw) * 0.8
+    astronaut.z + Math.cos(yaw) * 2.65 - Math.sin(yaw) * 0.8
   )
   const target = Vector3.create(astronaut.x, astronaut.y + 0.95, astronaut.z)
   setCameraPose(
@@ -130,23 +133,18 @@ function updateIntroCamera(dt: number): boolean {
 
 function takeoverPose(seatId: SeatId): { position: Vector3; target: Vector3 } {
   const victim = getSeatWorldPosition(seatId)
-  const radialX = victim.x - CENTER.x
-  const radialZ = victim.z - CENTER.z
-  const length = Math.max(0.001, Math.hypot(radialX, radialZ))
-  const outwardX = radialX / length
-  const outwardZ = radialZ / length
-  const runner = getUiState().arena?.players[seatId]
-  const tangentX = runner ? Math.cos(runner.yaw) : outwardZ
-  const tangentZ = runner ? -Math.sin(runner.yaw) : -outwardX
-
-  return {
-    position: Vector3.create(
-      victim.x + outwardX * 0.25 + tangentX * 1.8,
-      victim.y + 1.42,
-      victim.z + outwardZ * 0.25 + tangentZ * 1.8
-    ),
-    target: Vector3.create(victim.x - outwardX * 0.24, victim.y + 0.672, victim.z - outwardZ * 0.24)
+  const yaw = getUiState().arena?.players[seatId]?.yaw ?? 0
+  const target = Vector3.create(victim.x - Math.sin(yaw) * 0.27, victim.y + 0.5, victim.z - Math.cos(yaw) * 0.27)
+  for (const angle of [Math.PI, 2.88, -2.88, 2.45, -2.45]) {
+    const dx = Math.sin(yaw + angle),
+      dz = Math.cos(yaw + angle)
+    const x = target.x + 2.35 * dx,
+      z = target.z + 2.35 * dz
+    if (x < CHASE_CONFIG.minX || x > CHASE_CONFIG.maxX || z < CHASE_CONFIG.minZ || z > CHASE_CONFIG.maxZ) continue
+    if ([0.5, 1, 1.5, 2, 2.35].every((d) => clearOfProps(target.x + d * dx, target.z + d * dz, 0.2)))
+      return { position: Vector3.create(x, victim.y + 1.3, z), target }
   }
+  return { position: Vector3.create(target.x, victim.y + 2.35, target.z - 0.35), target }
 }
 
 function beginTakeover(seatId: SeatId, isLocalVictim: boolean): void {
@@ -210,13 +208,13 @@ function updateTakeoverCamera(deltaSeconds: number): boolean {
   }
 
   if (mode === 'HOLDING') {
-    const shake = localVictim
-      ? Vector3.create(
-          Math.sin(takeoverElapsed * 47) * LOCAL_SHAKE_METERS,
-          Math.sin(takeoverElapsed * 61) * LOCAL_SHAKE_METERS * 0.55,
-          Math.cos(takeoverElapsed * 43) * LOCAL_SHAKE_METERS
-        )
-      : Vector3.Zero()
+    const amplitude = LOCAL_SHAKE_METERS * (localVictim ? 1 : 0.65)
+    const shake = Vector3.create(
+      Math.sin(takeoverElapsed * 47) * amplitude,
+      Math.sin(takeoverElapsed * 61) * amplitude * 0.55,
+      Math.cos(takeoverElapsed * 43) * amplitude
+    )
+
     setCameraPose(
       Vector3.create(takeoverPosition.x + shake.x, takeoverPosition.y + shake.y, takeoverPosition.z + shake.z),
       takeoverTarget,

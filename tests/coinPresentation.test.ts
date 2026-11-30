@@ -78,7 +78,9 @@ describe('shared GLB coin presentation', () => {
       positions = glb.accessors[primitive.attributes.POSITION]
     expect(positions.max[0] - positions.min[0]).toBeCloseTo(0.3203, 3)
     expect((positions.max[1] + positions.min[1]) / 2).toBeCloseTo(0.4745378, 5)
-    expect((positions.max[2] + positions.min[2]) / 2).toBeCloseTo(0.0590875, 5)
-    expect(glb.accessors[primitive.indices].count / 3).toBe(26)
+    expect((positions.max[2] + positions.min[2]) / 2).toBeCloseTo(-0.0031868, 5)
+    expect(glb.meshes[0].primitives.map((part: { indices: number }) => glb.accessors[part.indices].count / 3)).toEqual([
+      20, 6
+    ])
   })
 })

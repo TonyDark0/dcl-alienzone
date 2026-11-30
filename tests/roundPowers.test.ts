@@ -18,9 +18,7 @@ function start(plan = defaultLoadout()) {
   g.join('human', 'PLAYER')
   expect(g.configureLoadout(0, plan).accepted).toBe(true)
   g.ready()
-  g.advance(
-    GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + CHASE_CONFIG.deckSetupSeconds
-  )
+  g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds)
   for (const s of g.state.seats) {
     s.isBot = false
     s.hand = []
@@ -261,6 +259,17 @@ describe('Shadow, Symbiosis and Vacune', () => {
     expect(card.state).toBe('SPENT')
     expect(g.state.seats[0].heat).toBe(1)
   })
+  it('stops Symbiosis at a ship prop and awards only the activation point', () => {
+    const g = start()
+    const players = g.state.arena!.players
+    for (const player of players) Object.assign(player, { x: 16, z: 16 })
+    Object.assign(players[0], { x: 28.8, z: 12.6, yaw: 0 })
+    Object.assign(players[1], { x: 28.8, z: 15.4 })
+    const card = give(g, 0, 'SYMBIOSIS')
+    expect(g.activate(0, card.id, 'ORIGINAL').accepted).toBe(true)
+    expect(g.state.aliens[0].holderSeatId).toBe(0)
+    expect(g.state.seats[0].heat).toBe(1)
+  })
   it('Vacune resists Freeze/Echo, reveals only to its owner, identifies decoys and expires with the round', () => {
     const g = start(),
       p = g.state.arena!.players
@@ -303,7 +312,7 @@ describe('Shadow, Symbiosis and Vacune', () => {
       g.activate(seat.id, give(g, seat.id, 'SHADOW').id, 'ORIGINAL')
     }
     expect(g.state.arena!.shadows).toHaveLength(8)
-    g.state.arena!.coins = Array.from({ length: 10 }, (_, i) => ({ id: `coin${i}`, x: i + 2, z: 10 }))
+    g.state.arena!.coins = Array.from({ length: 12 }, (_, i) => ({ id: `coin${i}`, x: i + 2, z: 10 }))
     g.state.arena!.powers = createRoundPowers(42, echoRound(42), [], g.state.now - 10)
     for (const seat of g.state.seats) {
       seat.hand.push({ id: `unused-${seat.id}`, type: 'INVISIBLE', state: 'ARMED' })

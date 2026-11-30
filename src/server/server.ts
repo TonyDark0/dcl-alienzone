@@ -1,16 +1,28 @@
+import { DEFAULT_ARENA } from '../config/arenaContent'
+import {
+  saveVisit,
+  loadProfile,
+  loadWeek,
+  loadPendingReceipts,
+  loadAllTimeResults,
+  writeReceipts,
+  PUBLIC_RANKING_SEASON,
+  type ResultReceipt
+} from './resultHistory'
+import { createProgressionProfile, utcWeek, utcDay, type ProgressionProfile } from '../game/rules/progression'
 import { engine } from '@dcl/sdk/ecs'
 import { syncEntity } from '@dcl/sdk/network'
 import { AUTH_SERVER_PEER_ID } from '@dcl/sdk/network/message-bus-sync'
 
 import type { AlienId, CardCategory, SeatId } from '../game/model/types'
-import { type ActionResult } from '../game/runtime/matchEngine'
+import { type ActionResult, type MatchSnapshot } from '../game/runtime/matchEngine'
 import { ChaseMatchEngine } from '../game/runtime/chaseMatchEngine'
 import { DECK_CARD_TYPES, defaultLoadout, validateLoadout, type MatchLoadout } from '../game/rules/loadouts'
 import { room } from '../shared/messages'
 import { ServerStatus } from '../shared/schemas'
 import { ActionGate, type ActionEnvelope } from './actionGate'
-import { isSeatWinner, mergeLeaderboardResult } from './leaderboard'
-import { loadLeaderboard, saveLeaderboard, type LeaderboardEntry } from './persistence'
+import { isSeatWinner } from './leaderboard'
+import { type LeaderboardEntry } from './persistence'
 
 const HEARTBEAT_MS = 2_000
 const SNAPSHOT_MS = 100
@@ -18,31 +30,95 @@ const CLIENT_GRACE_MS = 15_000
 
 let game: ChaseMatchEngine
 let matchNumber = 0
+const botStartedAtScore = new Map<SeatId, number>()
+const botPoints = new Map<SeatId, number>()
+function resumePlayer(playerId: string, displayName: string) {
+  const seatId = game.join(playerId, displayName)
+  if (seatId !== null) {
+    const before = botStartedAtScore.get(seatId)
+    if (before !== undefined) {
+      botPoints.set(seatId, (botPoints.get(seatId) ?? 0) + game.state.seats[seatId].heat - before)
+      botStartedAtScore.delete(seatId)
+    }
+  }
+  return seatId
+}
+
 let lastTickAt = 0
 let nextHeartbeatAt = 0
 let nextSnapshotAt = 0
 let leaderboard: LeaderboardEntry[] = []
-let persistedMatchId = ''
+let capturedMatchId = ''
+const pendingResults = new Map<string, ResultReceipt[]>()
 let saveInFlight = false
 let retrySaveAt = 0
 
 const clients = new Map<string, { displayName: string; seenAt: number; playing: boolean; loadout?: MatchLoadout }>()
 const actionGate = new ActionGate()
+const personalResults = new Map<string, MatchSnapshot>()
 
+const profiles = new Map<string, ProgressionProfile>()
+let weekly: Awaited<ReturnType<typeof loadWeek>> = []
+let weekNumber = -1
+let refreshing = false
+let refreshWeekAfter = 0
+
+function sendProgress(id: string) {
+  const profile = profiles.get(id)
+  if (!profile) return
+  const index = weekly.findIndex((e) => e.id === id)
+  void room.send(
+    'progressSnapshot',
+    {
+      payload: JSON.stringify({
+        profile,
+        week: weekNumber,
+        rank: index < 0 ? 0 : index + 1,
+        weekly: weekly.slice(0, 100).map(({ name, score }) => ({ name, score }))
+      })
+    },
+    { to: [id] }
+  )
+}
+const visitDays = new Map<string, number>()
+const savingVisits = new Set<string>()
+async function updateVisit(id: string) {
+  const day = utcDay(Date.now())
+  if ((visitDays.get(id) === day && profiles.has(id)) || savingVisits.has(id)) return
+  savingVisits.add(id)
+  try {
+    if (await saveVisit(id, day)) visitDays.set(id, day)
+    await refreshProfile(id)
+  } finally {
+    savingVisits.delete(id)
+  }
+}
+const profileReads = new Map<string, number>()
+async function refreshProfile(id: string) {
+  const version = (profileReads.get(id) ?? 0) + 1
+  profileReads.set(id, version)
+  const p = await loadProfile(id)
+  const previous = profiles.get(id)
+  if (previous && (p.completedMatches < previous.completedMatches || p.visitCount < previous.visitCount)) return
+  if (profileReads.get(id) !== version) return
+  profiles.set(id, p)
+  sendProgress(id)
+}
 function normalizeName(value: string): string {
   return value.trim().slice(0, 24) || 'PLAYER'
 }
 
 function createGame() {
   const seed = (Date.now() + ++matchNumber * 104729) >>> 0
-  game = new ChaseMatchEngine(seed, `alienzone-${Date.now()}-${matchNumber}`, DECK_CARD_TYPES)
+  game = new ChaseMatchEngine(
+    seed,
+    `alienzone-${Date.now()}-${matchNumber}-${Math.random().toString(36).slice(2)}`,
+    DECK_CARD_TYPES
+  )
   actionGate.clear()
-  for (const [playerId, client] of clients) {
-    if (client.playing && Date.now() - client.seenAt <= CLIENT_GRACE_MS) {
-      const seatId = game.join(playerId, client.displayName)
-      if (seatId !== null) game.configureLoadout(seatId, client.loadout ?? defaultLoadout())
-    }
-  }
+  botStartedAtScore.clear()
+  botPoints.clear()
+  for (const client of clients.values()) client.playing = false
 }
 
 function advanceToNow() {
@@ -53,9 +129,16 @@ function advanceToNow() {
 
 function sendSnapshot(to: string[] = [...clients.keys()]) {
   for (const playerId of to) {
-    const seat = game.state.seats.find((candidate) => candidate.playerId === playerId)
-    const snapshot = game.snapshot(seat?.id ?? null)
-    snapshot.events = snapshot.events.slice(-16)
+    const playing = clients.get(playerId)?.playing
+    const archived = personalResults.get(playerId)
+    const seat = playing ? game.state.seats.find((candidate) => candidate.playerId === playerId) : undefined
+    const snapshot = archived ?? game.snapshot(seat?.id ?? null)
+    if (!archived && !playing) {
+      snapshot.phase = 'LOBBY'
+      snapshot.arena = undefined
+      snapshot.aliens = []
+      snapshot.events = []
+    } else if (!archived) snapshot.events = snapshot.events.slice(-16)
     void room.send('matchSnapshot', { payload: JSON.stringify(snapshot) }, { to: [playerId] })
   }
 }
@@ -84,52 +167,102 @@ function runPlayerAction(from: string | undefined, envelope: ActionEnvelope, app
   sendSnapshot([playerId])
 }
 
-function persistMatchResult() {
-  if (
-    game.state.phase !== 'MATCH_RESULT' ||
-    persistedMatchId === game.state.matchId ||
-    saveInFlight ||
-    Date.now() < retrySaveAt
-  ) {
-    return
-  }
-
-  const matchId = game.state.matchId
-  let nextLeaderboard = leaderboard
+function captureMatchResult() {
+  if (game.state.phase !== 'MATCH_RESULT' || capturedMatchId === game.state.matchId) return
+  capturedMatchId = game.state.matchId
+  const at = Date.now()
   for (const seat of game.state.seats) {
-    if (!seat.playerId) continue
-    nextLeaderboard = mergeLeaderboardResult(nextLeaderboard, {
-      playerId: seat.playerId,
-      displayName: seat.displayName,
-      heat: seat.heat,
-      won: isSeatWinner(game.state.seats, seat.id)
-    })
+    if (!seat.playerId || !clients.get(seat.playerId)?.playing) continue
+    const result = game.snapshot(seat.id)
+    result.events = result.events.slice(-16)
+    personalResults.set(seat.playerId, result)
   }
+  const finishers = game.state.seats.filter(
+    (seat) =>
+      seat.playerId &&
+      !seat.isBot &&
+      game.humanParticipated(seat.id) &&
+      at - (clients.get(seat.playerId)?.seenAt ?? 0) <= CLIENT_GRACE_MS
+  )
+  if (finishers.length === 0) return
+  const competitiveCount = finishers.filter((seat) => !botPoints.has(seat.id)).length
+  pendingResults.set(
+    capturedMatchId,
+    finishers.map((seat) => ({
+      id: capturedMatchId,
+      at,
+      playerId: seat.playerId!,
+      displayName: seat.displayName,
+      heat: Math.max(0, seat.heat - (botPoints.get(seat.id) ?? 0)),
+      won: !botPoints.has(seat.id) && isSeatWinner(game.state.seats, seat.id),
+      uses: game.humanCardUses(seat.id),
+      humans: botPoints.has(seat.id) ? 0 : competitiveCount,
+      rulesVersion: game.state.rulesVersion,
+      arenaId: DEFAULT_ARENA.id,
+      rankingSeason: PUBLIC_RANKING_SEASON
+    }))
+  )
+}
 
+function persistMatchResult() {
+  captureMatchResult()
+  if (saveInFlight || Date.now() < retrySaveAt) return
+  const next = pendingResults.entries().next()
+  if (next.done) return
+  const [id, rows] = next.value
   saveInFlight = true
-  void saveLeaderboard(nextLeaderboard)
-    .then((saved) => {
-      if (!saved) {
-        retrySaveAt = Date.now() + 2_000
-        console.error('[SERVER] Leaderboard save failed; retry scheduled')
-        return
+  void writeReceipts(rows)
+    .then(() => {
+      pendingResults.delete(id)
+      refreshWeekAfter = 0
+      for (const row of rows) {
+        void refreshProfile(row.playerId).catch(() => console.error('[SERVER] Progress refresh failed'))
       }
-      leaderboard = nextLeaderboard
-      persistedMatchId = matchId
-      sendLeaderboard()
     })
     .catch(() => {
       retrySaveAt = Date.now() + 2_000
+      console.error('[SERVER] Match save pending; retry scheduled')
     })
     .finally(() => {
       saveInFlight = false
     })
 }
 
+async function refreshLeaderboards() {
+  const week = utcWeek(utcDay(Date.now()))
+  const [newWeek, results] = await Promise.all([
+    loadWeek(week, PUBLIC_RANKING_SEASON),
+    loadAllTimeResults(PUBLIC_RANKING_SEASON)
+  ])
+  const entries = new Map<string, LeaderboardEntry>()
+  results.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))
+  for (const row of results) {
+    const previous = entries.get(row.playerId)
+    entries.set(row.playerId, {
+      playerId: row.playerId,
+      displayName: row.displayName,
+      bestHeat: Math.max(previous?.bestHeat ?? 0, row.heat),
+      wins: (previous?.wins ?? 0) + Number(row.won)
+    })
+  }
+  leaderboard = [...entries.values()]
+    .sort((a, b) => b.bestHeat - a.bestHeat || b.wins - a.wins || a.displayName.localeCompare(b.displayName))
+    .slice(0, 100)
+  weekly = newWeek
+  weekNumber = week
+  sendLeaderboard()
+  for (const id of clients.keys()) sendProgress(id)
+}
+
 export async function setupServer() {
-  leaderboard = await loadLeaderboard()
   createGame()
   lastTickAt = Date.now()
+  void loadPendingReceipts()
+    .then((batches) => {
+      for (const rows of batches)
+        if (rows.length && !pendingResults.has(rows[0].id)) pendingResults.set(rows[0].id, rows)
+    })
+    .catch(() => console.error('[SERVER] Pending result recovery failed'))
 
   const statusEntity = engine.addEntity()
   ServerStatus.create(statusEntity, { heartbeatAt: lastTickAt, revision: 2 })
@@ -144,11 +277,12 @@ export async function setupServer() {
     const playing = clients.get(playerId)?.playing ?? false
     clients.set(playerId, { displayName, seenAt: Date.now(), playing, loadout: clients.get(playerId)?.loadout })
     if (playing) {
-      const seatId = game.join(playerId, displayName)
+      const seatId = resumePlayer(playerId, displayName)
       if (seatId !== null) game.resetMovementInput(seatId)
     }
     sendSnapshot([playerId])
     sendLeaderboard([playerId])
+    void updateVisit(playerId).catch(() => console.error('Player progress unavailable'))
   })
 
   room.onMessage('clientHeartbeat', (_data, context) => {
@@ -157,67 +291,72 @@ export async function setupServer() {
     const client = clients.get(playerId)
     if (!client) return
     client.seenAt = Date.now()
-    if (client.playing) game.join(playerId, client.displayName)
+    void updateVisit(playerId).catch(() => {})
+    if (client.playing) resumePlayer(playerId, client.displayName)
   })
+
+  function enterNextMatch(playerId: string, plan: MatchLoadout): ActionResult {
+    if (game.state.phase === 'MATCH_RESULT') {
+      captureMatchResult()
+      createGame()
+    }
+    if (!['LOBBY', 'COUNTDOWN'].includes(game.state.phase)) {
+      return { accepted: false, reason: 'A match is in progress. Try again after it ends.' }
+    }
+    const client = clients.get(playerId)
+    if (!client) return { accepted: false, reason: 'Reconnect before joining a match.' }
+    if (client.playing && game.state.seats.some((seat) => seat.playerId === playerId))
+      return { accepted: true, reason: '' }
+    const seat = game.join(playerId, client.displayName)
+    if (seat === null) return { accepted: false, reason: 'This match is full.' }
+    const configured = game.configureLoadout(seat, plan)
+    if (!configured.accepted) return configured
+    client.loadout = plan.map((round) => [...round]) as MatchLoadout
+    client.playing = true
+    personalResults.delete(playerId)
+    return game.state.phase === 'LOBBY' ? game.ready() : { accepted: true, reason: '' }
+  }
 
   room.onMessage('requestReady', (data, context) => {
     if (!context) return
+    advanceToNow()
+    const id = context.from.toLowerCase()
     const plan = data.loadout ?? defaultLoadout()
-    if (!validateLoadout(plan)) {
-      sendActionResult(context.from.toLowerCase(), data.clientActionId, {
-        accepted: false,
-        reason: 'Invalid 3-round loadout. Pickups stay outside decks; each Epic is allowed once.'
-      })
-      return
-    }
-    const client = clients.get(context.from.toLowerCase())
-    if (
-      client &&
-      data.matchId === game.state.matchId &&
-      data.round === game.state.round &&
-      ['LOBBY', 'COUNTDOWN'].includes(game.state.phase)
-    ) {
-      const joined = game.join(context.from.toLowerCase(), client.displayName)
-      if (joined !== null) {
-        const configured = game.configureLoadout(joined, plan)
-        if (!configured.accepted) {
-          sendActionResult(context.from.toLowerCase(), data.clientActionId, configured)
-          return
-        }
-        client.loadout = plan.map((round) => [...round]) as MatchLoadout
-        client.playing = true
-      }
-    }
-    runPlayerAction(context.from, data, () =>
-      game.state.phase === 'COUNTDOWN' ? { accepted: true, reason: '' } : game.ready()
-    )
+    const profile = profiles.get(id) ?? createProgressionProfile()
+    const result =
+      personalResults.has(id) || data.matchId !== game.state.matchId
+        ? { accepted: false, reason: 'The room changed. Try again.' }
+        : validateLoadout(plan, profile.unlockedCards)
+          ? enterNextMatch(id, plan)
+          : { accepted: false, reason: 'Choose unlocked cards only. Each Epic can appear once per match.' }
+    sendActionResult(id, data.clientActionId, result)
+    sendSnapshot([id])
   })
+
+  function leaveResults(id: string, data: ActionEnvelope, rematch: boolean) {
+    advanceToNow()
+    captureMatchResult()
+    const client = clients.get(id)
+    const resultScreen = personalResults.get(id)
+    let result: ActionResult
+    if (!client || !resultScreen || data.matchId !== resultScreen.matchId || data.round !== resultScreen.round) {
+      result = { accepted: false, reason: 'These results are no longer active.' }
+    } else if (rematch) {
+      result = enterNextMatch(id, client.loadout ?? defaultLoadout())
+    } else {
+      client.playing = false
+      personalResults.delete(id)
+      result = { accepted: true, reason: '' }
+    }
+    sendActionResult(id, data.clientActionId, result)
+    sendSnapshot([id])
+  }
 
   room.onMessage('requestRematch', (data, context) => {
-    runPlayerAction(context?.from, data, () => {
-      if (game.state.phase !== 'MATCH_RESULT') {
-        return { accepted: false, reason: 'The match is not over yet.' }
-      }
-      if (persistedMatchId !== game.state.matchId) {
-        return { accepted: false, reason: 'Saving results. Try again in a moment.' }
-      }
-      createGame()
-      return game.ready()
-    })
+    if (context) leaveResults(context.from.toLowerCase(), data, true)
   })
-
   room.onMessage('requestReturnToLobby', (data, context) => {
-    runPlayerAction(context?.from, data, () => {
-      if (game.state.phase !== 'MATCH_RESULT') {
-        return { accepted: false, reason: 'The match is not over yet.' }
-      }
-      if (persistedMatchId !== game.state.matchId) {
-        return { accepted: false, reason: 'Saving results. Try again in a moment.' }
-      }
-      for (const client of clients.values()) client.playing = false
-      createGame()
-      return { accepted: true, reason: '' }
-    })
+    if (context) leaveResults(context.from.toLowerCase(), data, false)
   })
 
   room.onMessage('requestPass', (data, context) => {
@@ -271,6 +410,7 @@ export async function setupServer() {
   })
 
   room.onMessage('requestLeaderboard', (_data, context) => {
+    if (context) sendProgress(context.from.toLowerCase())
     if (context) sendLeaderboard([context.from.toLowerCase()])
   })
 
@@ -278,8 +418,28 @@ export async function setupServer() {
     advanceToNow()
     const now = Date.now()
     for (const [playerId, client] of clients) {
-      if (now - client.seenAt > CLIENT_GRACE_MS) game.disconnect(playerId)
-      if (now - client.seenAt > 120_000) clients.delete(playerId)
+      if (now - client.seenAt > CLIENT_GRACE_MS) {
+        const seat = game.state.seats.find((candidate) => candidate.playerId === playerId && !candidate.isBot)
+        if (seat && ['HOLDING', 'TAKEOVER', 'DECK_SETUP', 'ROUND_START'].includes(game.state.phase))
+          botStartedAtScore.set(seat.id, seat.heat)
+        game.disconnect(playerId)
+      }
+      if (now - client.seenAt > 120_000) {
+        clients.delete(playerId)
+        personalResults.delete(playerId)
+        visitDays.delete(playerId)
+        profiles.delete(playerId)
+        profileReads.delete(playerId)
+      }
+    }
+    if (!refreshing && clients.size && now >= refreshWeekAfter) {
+      refreshWeekAfter = now + 60_000
+      refreshing = true
+      void refreshLeaderboards()
+        .catch(() => {})
+        .finally(() => {
+          refreshing = false
+        })
     }
     persistMatchResult()
     if (now >= nextHeartbeatAt) {

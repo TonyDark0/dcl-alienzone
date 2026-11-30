@@ -3,7 +3,7 @@ export const GAME_CONFIG = {
   maxHumanPlayers: 8,
   seats: 8,
   roomEntryCountdownSeconds: 3,
-  crewSeatingSequenceSeconds: 6.2,
+  crewSeatingSequenceSeconds: 1.1,
   takeoversPerMatch: 3,
   baseFuseSeconds: 28,
   takeoverSequenceSeconds: 5,

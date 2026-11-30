@@ -141,21 +141,21 @@ describe('local astronaut drone camera', () => {
     expect(fixture.transforms.get(fixture.entity).position).toEqual(trackedDronePose(fixture.pose).position)
     expect(fixture.lens.fov).toBeCloseTo(globalDronePose().fov)
   })
-  it('prepares the own-suit close-up under countdown, then smoothly zooms out before deck setup', () => {
+  it('prepares the own-suit close-up under countdown, then smoothly zooms out before play begins', () => {
     fixture.phase = 'COUNTDOWN'
     fixture.systems[0].tick(0.016)
     const close = { ...fixture.transforms.get(fixture.entity).position }
     expect(close.y).toBeCloseTo(1.9)
     expect(fixture.lens.fov).toBe(50)
     fixture.phase = 'ROUND_START'
-    fixture.systems[0].tick(0.3)
+    fixture.systems[0].tick(0.1)
     expect(fixture.transforms.get(fixture.entity).position).toEqual(close)
-    fixture.systems[0].tick(1)
+    fixture.systems[0].tick(0.45)
     expect(fixture.transforms.get(fixture.entity).position.y).toBeGreaterThan(close.y)
     expect(fixture.transforms.get(fixture.entity).position.y).toBeLessThan(trackedDronePose(fixture.pose).position.y)
-    fixture.systems[0].tick(1.2)
+    fixture.systems[0].tick(0.56)
     expect(fixture.transforms.get(fixture.entity).position).toEqual(trackedDronePose(fixture.pose).position)
-    fixture.phase = 'DECK_SETUP'
+    fixture.phase = 'HOLDING'
     fixture.systems[0].tick(0.016)
     expect(fixture.transforms.get(fixture.entity).position).toEqual(trackedDronePose(fixture.pose).position)
   })
@@ -169,7 +169,7 @@ describe('local astronaut drone camera', () => {
     fixture.systems[0].tick(0.016)
     expect(fixture.transforms.get(fixture.entity).position).toEqual(globalDronePose().position)
   })
-  it('keeps observers steady but shakes the local victim in the final round', () => {
+  it('shakes observers as well as the local victim in the final round', () => {
     const tick = fixture.systems[0].tick
     fixture.round = 3
     fixture.phase = 'TAKEOVER'
@@ -177,7 +177,7 @@ describe('local astronaut drone camera', () => {
     tick(0.5)
     const observerPose = { ...fixture.transforms.get(fixture.entity).position }
     tick(0.1)
-    expect(fixture.transforms.get(fixture.entity).position).toEqual(observerPose)
+    expect(fixture.transforms.get(fixture.entity).position).not.toEqual(observerPose)
     fixture.phase = 'HOLDING'
     tick(0.7)
     fixture.phase = 'TAKEOVER'

@@ -4,7 +4,7 @@
 
 DCL Alienzone is a mobile-first social running-tag game for Decentraland SDK7. One to eight players control astronaut proxies inside a spaceship after a shared seated introduction. A baby alien attacks the holder of the original creature when the shared fuse expires.
 
-Players earn +1 per accepted nearby throw, +1 per shared coin collected, +1 for a round without receiving either alien and an optional +1 containment bonus. Ten coins spawn per round, thirty per match, without replenishment; leftovers expire. The match ends after exactly three takeovers; nobody is eliminated. A local suit reveal zooms out to a fixed-heading, nominal 60° drone tracking the local astronaut, 10% closer than the previous shared view. The revised area remains 30×15m, with responsive screen-relative WASD / mobile joystick movement. The two running loops are integrated; native visual checks and a divided arena remain production dependencies. Coins are match points; progression is a proposal, not a live economy.
+Players earn +1 per accepted nearby throw, +1 per shared coin collected, +1 for a round without receiving either alien and an optional +1 containment bonus. Twelve coins appear together and replenish when all are collected; leftovers expire. The match ends after exactly three takeovers; nobody is eliminated. A local suit reveal zooms out to a fixed-heading, nominal 60° drone tracking the local astronaut, 10% closer than the previous shared view. The revised area remains 30×15m, with responsive screen-relative WASD / mobile joystick movement. The two running loops are integrated; native visual checks and a divided arena remain production dependencies. Coins are match points; progression is a proposal, not a live economy.
 
 ## Product goals
 

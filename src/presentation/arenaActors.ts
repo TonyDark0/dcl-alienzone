@@ -20,56 +20,43 @@ import { ASSET_PATHS } from './assetManifest'
 import { blendToAnimation, cancelAnimationBlend } from './animationBlend'
 import { astronautVariantsForMatch } from './astronautVariants'
 import { ALIEN_CLIPS, ASTRONAUT_CLIP_SECONDS } from './animationClips'
-import { createSeatAnimationStates } from './seatAnimation'
 import { getUiState } from '../ui/state/uiState'
 import { locomotionFor, chaseSpeedMultiplier } from '../game/rules/chase'
 import { projectChasePlayer, smoothChasePose, type ChasePose } from './chaseMotion'
 import { AVAILABLE_RUNNING_CLIPS, runningAnimation } from './runningAnimation'
-import { updateAstronautMaterial, clearAstronautMaterial } from './astronautMaterialEffects'
+import { suitModel, suitNameColor } from './astronautMaterialEffects'
 import { noticeAnimation, NOTICE_ANIMATION_SECONDS } from './noticeAnimation'
 
-const ARENA_CENTER = Vector3.create(16, 0, 16)
+import { SUIT_FLOOR_Y } from './suitHeight'
+const ARENA_CENTER = Vector3.create(16, SUIT_FLOOR_Y, 16)
 const SEAT_RADIUS = 2.0825
-const SEAT_SCALE = Vector3.create(1, 1, 1)
 const ASTRONAUT_SCALE = Vector3.create(1, 1, 1)
-const STANDING_PREVIEW_SECONDS = 1
 // Durations exported in all eight astronaut variants (seconds).
-const SIT_DOWN_CLIP_SECONDS = ASTRONAUT_CLIP_SECONDS.AST_SIT_DOWN
 const PASS_CLIP_SECONDS = ASTRONAUT_CLIP_SECONDS.AST_PASS
 const RING_OFFSET_RADIANS = (5 * Math.PI) / 180
 const LOCAL_ROTATION_OFFSET = Quaternion.fromEulerDegrees(0, 0, 0)
-const NAME_LABEL_HEIGHT = 1.512
-const NOTICE_LABEL_HEIGHT = 1.652
-const REACTION_ICON_HEIGHT = 1.82
+const NAME_LABEL_HEIGHT = 1.712
+const NOTICE_LABEL_HEIGHT = 1.852
+const REACTION_ICON_HEIGHT = 2.02
 const NAME_LABEL_SCALE = Vector3.create(0.045, 0.045, 0.045)
-const REACTION_ICON_SCALE = Vector3.create(0.32, 0.32, 0.32)
+const REACTION_ICON_SCALE = Vector3.create(0.352, 0.352, 0.352)
 const HIDDEN_SCALE = Vector3.create(0, 0, 0)
 const NOTICE_LABEL_SCALE = Vector3.create(0.055, 0.055, 0.055)
 const REACTION_ANIMATION_SECONDS = 1.5
-const HUMAN_NAME_COLOR = Color4.create(0.72, 0.36, 1, 1)
-const BOT_NAME_COLOR = Color4.White()
 const POINTS_NOTICE_COLOR = Color4.create(0.67, 1, 0.34, 1)
 const COIN_NOTICE_COLOR = Color4.create(1, 0.94, 0.3, 1)
 const CARD_NOTICE_COLOR = Color4.create(0.18, 0.9, 1, 1)
 const PENALTY_NOTICE_COLOR = Color4.create(1, 0.25, 0.38, 1)
-const SIT_ENTER_BLEND_SECONDS = 0.45
-// Begin settling before the non-looping sit clip reaches its last frame. This
-// preserves the authored final pose while blending into the seated breathing
-// cycle instead of switching only after the clip has already stopped.
-const SIT_SETTLE_BLEND_SECONDS = 0.9
-const SIT_SETTLE_OVERLAP_SECONDS = SIT_SETTLE_BLEND_SECONDS
 const HOLD_BLEND_SECONDS = 0.3
 const PASS_ENTER_BLEND_SECONDS = 0.12
 const PASS_EXIT_BLEND_SECONDS = 0.22
-const TAKEOVER_ENTER_BLEND_SECONDS = 0.4
+const TAKEOVER_ENTER_BLEND_SECONDS = 0
 const TAKEOVER_EXIT_BLEND_SECONDS = 0.75
-const SEAT_TAKEOVER_ENTER_BLEND_SECONDS = 0.48
-const SEAT_TAKEOVER_EXIT_BLEND_SECONDS = 0.85
 
 interface SeatActors {
   seatId: SeatId
-  seat: Entity
   astronaut: Entity
+  baseModel: string
   nameLabel: Entity
   nameBackground: Entity
   reactionIcon: Entity
@@ -77,8 +64,8 @@ interface SeatActors {
   alienTimer: Entity
   wasConcealed: boolean
   displayedPose: ChasePose
+  displayedNameColor?: Color4
   displayedName: string
-  displayedAsBot: boolean | null
   displayedReaction: string
   displayedReactionPresentationId: number
   reactionElapsedSeconds: number
@@ -92,17 +79,12 @@ interface SeatActors {
 }
 
 let actors: SeatActors[] = []
-let sitElapsedSeconds = 0
-let sitStarted = false
-let seated = false
 let takeoverSeatId: SeatId | null = null
 
 function astronautStates() {
   return [
-    { clip: 'AST_IDLE_SEATED', playing: false, loop: true, weight: 0 },
-    { clip: 'AST_SIT_DOWN', playing: false, loop: false, weight: 0 },
     { clip: 'AST_IDLE_STANDING', playing: true, loop: true, weight: 1 },
-    { clip: 'AST_TAKEOVER', playing: false, loop: false, weight: 0 },
+    { clip: 'AST_TAKEOVER', playing: false, speed: 2, loop: true, weight: 0 },
     { clip: 'AST_HOLD_SAFE', playing: false, loop: true, weight: 0 },
     { clip: 'AST_PASS', playing: false, loop: false, weight: 0 },
     ...AVAILABLE_RUNNING_CLIPS.map((clip) => ({ clip, playing: false, loop: true, weight: 0 }))
@@ -162,7 +144,8 @@ function setReactionMaterial(entity: Entity, src: string, opacity: number): void
 
 export function getSeatWorldPosition(seatId: SeatId): Vector3 {
   const runner = getUiState().arena?.players[seatId]
-  if (runner && runner.invisibleUntil <= getUiState().snapshotServerNow) return Vector3.create(runner.x, 0, runner.z)
+  if (runner && runner.invisibleUntil <= getUiState().snapshotServerNow)
+    return Vector3.create(runner.x, SUIT_FLOOR_Y, runner.z)
   const actor = actors.find((candidate) => candidate.seatId === seatId)
   const position = actor ? Transform.get(actor.astronaut).position : seatAnchor(seatId).position
   return Vector3.create(position.x, position.y, position.z)
@@ -182,20 +165,6 @@ export function createArenaActors(root: Entity, matchId: string): void {
     const seatId = index as SeatId
     const anchor = seatAnchor(index)
 
-    const seat = engine.addEntity()
-    Transform.create(seat, {
-      parent: root,
-      position: anchor.position,
-      rotation: anchor.rotation,
-      scale: SEAT_SCALE
-    })
-    GltfContainer.create(seat, {
-      src: ASSET_PATHS.seat,
-      visibleMeshesCollisionMask: 0,
-      invisibleMeshesCollisionMask: 0
-    })
-    Animator.create(seat, { states: createSeatAnimationStates() })
-
     const astronaut = engine.addEntity()
     Transform.create(astronaut, {
       parent: root,
@@ -203,8 +172,9 @@ export function createArenaActors(root: Entity, matchId: string): void {
       rotation: anchor.rotation,
       scale: ASTRONAUT_SCALE
     })
+    const baseModel = astronautVariants[index] ?? ASSET_PATHS.astronaut
     GltfContainer.create(astronaut, {
-      src: astronautVariants[index] ?? ASSET_PATHS.astronaut,
+      src: baseModel,
       visibleMeshesCollisionMask: 0,
       invisibleMeshesCollisionMask: 0
     })
@@ -270,8 +240,8 @@ export function createArenaActors(root: Entity, matchId: string): void {
 
     return {
       seatId,
-      seat,
       astronaut,
+      baseModel,
       nameLabel,
       nameBackground,
       reactionIcon,
@@ -284,7 +254,6 @@ export function createArenaActors(root: Entity, matchId: string): void {
         yaw: (Math.PI * 2 * index) / 8 + RING_OFFSET_RADIANS + Math.PI
       },
       displayedName: '',
-      displayedAsBot: null,
       displayedReaction: '',
       displayedReactionPresentationId: 0,
       reactionElapsedSeconds: REACTION_ANIMATION_SECONDS,
@@ -298,9 +267,6 @@ export function createArenaActors(root: Entity, matchId: string): void {
     }
   })
 
-  sitElapsedSeconds = 0
-  sitStarted = false
-  seated = false
   takeoverSeatId = null
 }
 
@@ -321,7 +287,7 @@ function animateNotice(actor: SeatActors, deltaSeconds: number, tone: UiSeatNoti
   )
   const { visibility, scale, rise, height, outline } = noticeAnimation(actor.noticeElapsedSeconds, actor.noticeIsCoin)
   const transform = Transform.getMutable(actor.noticeLabel)
-  transform.position.y = height + rise
+  transform.position.y = height + rise + 0.2
   transform.scale = Vector3.create(
     NOTICE_LABEL_SCALE.x * scale,
     NOTICE_LABEL_SCALE.y * scale,
@@ -362,15 +328,12 @@ function updateActorLabels(
   for (const actor of actors) {
     const seat = seats.find((candidate) => candidate.id === actor.seatId)
     const nextName = seat?.displayName?.trim() || `SEAT ${actor.seatId + 1}`
-    const nextIsBot = seat?.isBot ?? true
     const reaction = reactions.find((candidate) => candidate.seatId === actor.seatId)
-    if (nextName !== actor.displayedName || nextIsBot !== actor.displayedAsBot) {
+    if (nextName !== actor.displayedName) {
       actor.displayedName = nextName
-      actor.displayedAsBot = nextIsBot
       const label = TextShape.getMutable(actor.nameLabel)
       const visibleLabel = nextName.slice(0, 20)
       label.text = visibleLabel
-      label.textColor = nextIsBot ? BOT_NAME_COLOR : HUMAN_NAME_COLOR
       const background = Transform.getMutable(actor.nameBackground)
       background.scale = Vector3.create(nameplateWidth(visibleLabel), 1.175, 1)
     }
@@ -406,8 +369,6 @@ function updateActorLabels(
 export function clearArenaActors(): void {
   for (const actor of actors) {
     cancelAnimationBlend(actor.astronaut)
-    clearAstronautMaterial(actor.astronaut)
-    cancelAnimationBlend(actor.seat)
   }
   for (const alien of alienModels.values()) {
     cancelAnimationBlend(alien.entity)
@@ -415,34 +376,15 @@ export function clearArenaActors(): void {
   }
   alienModels.clear()
   actors = []
-  sitElapsedSeconds = 0
-  sitStarted = false
-  seated = false
   takeoverSeatId = null
 }
 
-function settleIntoSeats(deltaSeconds: number): void {
-  if (seated) return
-  sitElapsedSeconds += Math.max(0, deltaSeconds)
-  if (!sitStarted) {
-    if (sitElapsedSeconds < STANDING_PREVIEW_SECONDS) return
-    sitStarted = true
-    for (const actor of actors) {
-      blendToAnimation(actor.astronaut, actor.currentAstronautClip, 'AST_SIT_DOWN', SIT_ENTER_BLEND_SECONDS)
-      actor.currentAstronautClip = 'AST_SIT_DOWN'
-    }
-  }
-  if (sitElapsedSeconds < STANDING_PREVIEW_SECONDS + SIT_DOWN_CLIP_SECONDS - SIT_SETTLE_OVERLAP_SECONDS) return
-
-  seated = true
-  for (const actor of actors) {
-    blendToAnimation(actor.astronaut, 'AST_SIT_DOWN', 'AST_IDLE_SEATED', SIT_SETTLE_BLEND_SECONDS)
-    actor.currentAstronautClip = 'AST_IDLE_SEATED'
-  }
+function blendSuit(actor: SeatActors, from: string, to: string, seconds: number) {
+  blendToAnimation(actor.astronaut, from, to, seconds)
 }
 
 function baselineClip(actor: SeatActors, seats: readonly UiSeatView[]): string {
-  return seats.find((seat) => seat.id === actor.seatId)?.isHolder ? 'AST_HOLD_SAFE' : 'AST_IDLE_SEATED'
+  return 'AST_IDLE_STANDING'
 }
 
 function updateTakeover(victimSeatId: SeatId | null, seats: readonly UiSeatView[]): void {
@@ -452,10 +394,8 @@ function updateTakeover(victimSeatId: SeatId | null, seats: readonly UiSeatView[
     const previous = actors.find((actor) => actor.seatId === takeoverSeatId)
     if (previous) {
       const nextClip = baselineClip(previous, seats)
-      blendToAnimation(previous.astronaut, previous.currentAstronautClip, nextClip, TAKEOVER_EXIT_BLEND_SECONDS)
+      blendSuit(previous, previous.currentAstronautClip, nextClip, TAKEOVER_EXIT_BLEND_SECONDS)
       previous.currentAstronautClip = nextClip
-      if (!getUiState().arena)
-        blendToAnimation(previous.seat, 'SEAT_TAKEOVER_RECLINE', 'SEAT_IDLE', SEAT_TAKEOVER_EXIT_BLEND_SECONDS)
     }
   }
 
@@ -464,15 +404,35 @@ function updateTakeover(victimSeatId: SeatId | null, seats: readonly UiSeatView[
 
   const next = actors.find((actor) => actor.seatId === victimSeatId)
   if (!next) return
-  blendToAnimation(next.astronaut, next.currentAstronautClip, 'AST_TAKEOVER', TAKEOVER_ENTER_BLEND_SECONDS)
+  blendSuit(next, next.currentAstronautClip, 'AST_TAKEOVER', TAKEOVER_ENTER_BLEND_SECONDS)
   next.currentAstronautClip = 'AST_TAKEOVER'
   next.passElapsedSeconds = PASS_CLIP_SECONDS
-  if (!getUiState().arena)
-    blendToAnimation(next.seat, 'SEAT_IDLE', 'SEAT_TAKEOVER_RECLINE', SEAT_TAKEOVER_ENTER_BLEND_SECONDS)
 }
 
 const alienModels = new Map<string, { entity: Entity; clip: string }>()
 
+// Palm midpoint sampled from the grounded takeover cycle, in suit-local metres.
+const attackGrip = [
+  [-0.03, 0.54, -0.23],
+  [-0.02, 0.48, -0.27],
+  [-0.03, 0.47, -0.3],
+  [-0.02, 0.45, -0.32],
+  [-0.04, 0.46, -0.33],
+  [-0.04, 0.44, -0.35],
+  [-0.05, 0.48, -0.3],
+  [-0.08, 0.54, -0.25],
+  [-0.07, 0.55, -0.2],
+  [-0.04, 0.53, -0.24],
+  [-0.03, 0.54, -0.23]
+]
+let attackElapsed = 0
+function attackGripPosition() {
+  const index = (((attackElapsed * 2) / 3.8) % 1) * (attackGrip.length - 1)
+  const a = attackGrip[Math.floor(index)],
+    b = attackGrip[Math.floor(index) + 1]
+  const t = index % 1
+  return Vector3.create(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + 0.14)
+}
 function updateAlienModels(phase: MatchPhase) {
   const state = getUiState()
   for (const id of ['ORIGINAL', 'ECHO']) {
@@ -489,9 +449,11 @@ function updateAlienModels(phase: MatchPhase) {
       if (model) VisibilityComponent.createOrReplace(model.entity, { visible: false })
       continue
     }
+    const now = state.snapshotServerNow + Math.max(0, Date.now() - state.snapshotReceivedAtMs) / 1000
+    const flight = !attacking && state.arena?.shots?.find((shot) => shot.alienId === id && shot.endsAt > now)
     const clip = attacking
       ? ALIEN_CLIPS.takeover
-      : held?.inTransit
+      : flight
         ? ALIEN_CLIPS.passFlight
         : state.threat === 'CRITICAL'
           ? ALIEN_CLIPS.critical
@@ -523,7 +485,16 @@ function updateAlienModels(phase: MatchPhase) {
     tr.parent = actor.astronaut
     // Midpoint of the two middle-finger bases sampled throughout AST_RUNNING_ALIEN,
     // lowered by the scaled mantle's centre height so the palms cradle its sides.
-    tr.position = attacking ? Vector3.create(0, 1.26, 0.16) : Vector3.create(-0.04, 0.93, 0.36)
+    tr.position = attacking ? attackGripPosition() : Vector3.create(-0.04, 0.93, 0.36)
+    tr.rotation = Quaternion.fromEulerDegrees(0, attacking ? 180 : 0, 0)
+    if (flight) {
+      const t = clamp01((now - flight.at) / (flight.endsAt - flight.at))
+      const dx = flight.toX - flight.x
+      const dz = flight.toZ - flight.z
+      tr.parent = Transform.get(actor.astronaut).parent
+      tr.position = Vector3.create(flight.x + dx * t, SUIT_FLOOR_Y + 0.93 + 1.6 * t * (1 - t), flight.z + dz * t)
+      tr.rotation = Quaternion.fromEulerDegrees(0, (Math.atan2(dx, dz) * 180) / Math.PI, 0)
+    }
     tr.scale = Vector3.create(1.22, 1.22, 1.22)
     if (model.clip !== clip) {
       blendToAnimation(model.entity, model.clip, clip, 0.12)
@@ -532,9 +503,9 @@ function updateAlienModels(phase: MatchPhase) {
   }
 }
 
-function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
+function updateRunningActors(deltaSeconds: number, phase: MatchPhase, passCues: readonly UiSeatPassCue[]): void {
   const state = getUiState()
-  if (!state.arena || !['HOLDING', 'TAKEOVER'].includes(phase)) return
+  if (!state.arena) return
   const now = state.snapshotServerNow + Math.max(0, Date.now() - state.snapshotReceivedAtMs) / 1000
   for (const actor of actors) {
     const authoritativePlayer = state.arena.players[actor.seatId]
@@ -551,20 +522,23 @@ function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
     const seat = state.seats.find((candidate) => candidate.id === actor.seatId)
     const localPlayer = state.localSeatId === null ? undefined : state.arena.players[state.localSeatId]
     const reveals = (localPlayer?.vaccinatedUntil ?? 0) > state.snapshotServerNow
-    const invisible =
-      phase === 'HOLDING' && player.invisibleUntil > state.snapshotServerNow && (!reveals || !!seat?.isLocal)
-    const visible = !invisible || !!seat?.isLocal
-    if (phase !== 'HOLDING') clearAstronautMaterial(actor.astronaut)
-    else
-      updateAstronautMaterial(
-        actor.astronaut,
-        {
-          frozen: player.frozenUntil > now,
-          invisible,
-          local: !!seat?.isLocal
-        },
-        deltaSeconds
-      )
+    const invisible = phase === 'HOLDING' && player.invisibleUntil > now && (!reveals || !!seat?.isLocal)
+    const carrier =
+      (phase === 'TAKEOVER' && state.takeoverVictimSeatId === actor.seatId) ||
+      (phase === 'HOLDING' && state.aliens.some((alien) => alien.holderSeatId === actor.seatId))
+    const visible = (!invisible || !!seat?.isLocal) && !player.camouflaged
+    const showOutline = carrier && !invisible && !player.camouflaged
+    const locallyInvisible = invisible && !!seat?.isLocal
+    const frozen = phase === 'HOLDING' && player.frozenUntil > now && (player.vaccinatedUntil ?? 0) <= now
+    const model = suitModel(actor.baseModel, frozen, locallyInvisible, showOutline)
+    if (GltfContainer.get(actor.astronaut).src !== model) {
+      GltfContainer.getMutable(actor.astronaut).src = model
+    }
+    const color = suitNameColor(seat?.isBot ?? true, frozen, locallyInvisible)
+    if (actor.displayedNameColor !== color) {
+      TextShape.getMutable(actor.nameLabel).textColor = color
+      actor.displayedNameColor = color
+    }
     for (const entity of [
       actor.astronaut,
       actor.nameLabel,
@@ -576,6 +550,7 @@ function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
       if (VisibilityComponent.getOrNull(entity)?.visible !== visible)
         VisibilityComponent.createOrReplace(entity, { visible })
     if (!visible) {
+      if (player.camouflaged && !invisible) actor.displayedPose = { x: player.x, z: player.z, yaw: player.yaw }
       actor.wasConcealed = true
       continue
     }
@@ -584,7 +559,7 @@ function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
       actor.displayedPose,
       player,
       deltaSeconds,
-      phase === 'TAKEOVER' || actor.wasConcealed
+      phase !== 'HOLDING' || actor.wasConcealed
     )
     actor.wasConcealed = false
     transform.position.x = actor.displayedPose.x
@@ -602,19 +577,43 @@ function updateRunningActors(deltaSeconds: number, phase: MatchPhase): void {
         ? '?'
         : `${Math.max(0, Math.ceil(state.fuseRemainingSeconds - (now - state.snapshotServerNow)))}`
     if (phase === 'TAKEOVER' && actor.seatId === state.takeoverVictimSeatId) continue
+    const sequence = passCues.reduce(
+      (latest, cue) => (cue.seatId === actor.seatId ? Math.max(latest, cue.sequence) : latest),
+      actor.displayedPassSequence
+    )
+    const hasNewPass = sequence > actor.displayedPassSequence
+    actor.displayedPassSequence = sequence
+    if (phase === 'HOLDING') {
+      if (hasNewPass && actor.currentAstronautClip !== 'AST_PASS') {
+        blendSuit(actor, actor.currentAstronautClip, 'AST_PASS', PASS_ENTER_BLEND_SECONDS)
+        actor.currentAstronautClip = 'AST_PASS'
+        actor.passElapsedSeconds = 0
+      }
+      if (actor.currentAstronautClip === 'AST_PASS') {
+        actor.passElapsedSeconds += Math.max(0, deltaSeconds)
+        if (actor.passElapsedSeconds < PASS_CLIP_SECONDS - PASS_EXIT_BLEND_SECONDS) continue
+      }
+    }
     const animation = runningAnimation(
-      locomotionFor(player, !!held, now),
+      phase === 'HOLDING' ? locomotionFor(player, !!held, now) : 'IDLE',
       AVAILABLE_RUNNING_CLIPS,
-      !!held,
+      phase === 'HOLDING' && !!held,
       chaseSpeedMultiplier(player, now)
     )
     if (actor.currentAstronautClip !== animation.clip) {
-      blendToAnimation(actor.astronaut, actor.currentAstronautClip, animation.clip, 0.45)
+      blendSuit(
+        actor,
+        actor.currentAstronautClip,
+        animation.clip,
+        actor.currentAstronautClip === 'AST_PASS' ? PASS_EXIT_BLEND_SECONDS : 0.18
+      )
       actor.currentAstronautClip = animation.clip
     }
     const currentClip = Animator.get(actor.astronaut).states.find((clip) => clip.clip === animation.clip)
     const clip = currentClip?.speed !== animation.speed ? Animator.getClipOrNull(actor.astronaut, animation.clip) : null
-    if (clip && clip.speed !== animation.speed) clip.speed = animation.speed
+    if (clip) {
+      clip.speed = animation.speed
+    }
   }
 }
 
@@ -624,15 +623,13 @@ function updateGameplayAnimations(
   seats: readonly UiSeatView[],
   passCues: readonly UiSeatPassCue[]
 ): void {
-  if (!seated) return
-
   for (const actor of actors) {
     if (phase === 'TAKEOVER' && actor.seatId === takeoverSeatId) continue
 
     const latestPass = passCues.filter((cue) => cue.seatId === actor.seatId).sort((a, b) => b.sequence - a.sequence)[0]
     if (latestPass && latestPass.sequence > actor.displayedPassSequence) {
       actor.displayedPassSequence = latestPass.sequence
-      blendToAnimation(actor.astronaut, actor.currentAstronautClip, 'AST_PASS', PASS_ENTER_BLEND_SECONDS)
+      blendSuit(actor, actor.currentAstronautClip, 'AST_PASS', PASS_ENTER_BLEND_SECONDS)
       actor.currentAstronautClip = 'AST_PASS'
       actor.passElapsedSeconds = 0
     }
@@ -641,7 +638,7 @@ function updateGameplayAnimations(
       actor.passElapsedSeconds += Math.max(0, deltaSeconds)
       if (actor.passElapsedSeconds < PASS_CLIP_SECONDS - PASS_EXIT_BLEND_SECONDS) continue
       const nextClip = baselineClip(actor, seats)
-      blendToAnimation(actor.astronaut, 'AST_PASS', nextClip, PASS_EXIT_BLEND_SECONDS)
+      blendSuit(actor, 'AST_PASS', nextClip, PASS_EXIT_BLEND_SECONDS)
       actor.currentAstronautClip = nextClip
       continue
     }
@@ -649,7 +646,7 @@ function updateGameplayAnimations(
     if (phase !== 'HOLDING') continue
     const nextClip = baselineClip(actor, seats)
     if (nextClip === actor.currentAstronautClip) continue
-    blendToAnimation(actor.astronaut, actor.currentAstronautClip, nextClip, HOLD_BLEND_SECONDS)
+    blendSuit(actor, actor.currentAstronautClip, nextClip, HOLD_BLEND_SECONDS)
     actor.currentAstronautClip = nextClip
   }
 }
@@ -666,11 +663,10 @@ export function updateArenaActors(
   if (actors.length === 0) return
   updateActorLabels(deltaSeconds, seats, reactions, notices)
   // Load actors during the covered countdown, but show the full intro afterward.
-  if (phase === 'COUNTDOWN') return
-  settleIntoSeats(deltaSeconds)
+  attackElapsed = phase === 'TAKEOVER' && takeoverSeatId === victimSeatId ? attackElapsed + deltaSeconds : 0
   updateTakeover(phase === 'TAKEOVER' ? victimSeatId : null, seats)
-  if (getUiState().arena && ['HOLDING', 'TAKEOVER'].includes(phase)) {
-    updateRunningActors(deltaSeconds, phase)
+  if (getUiState().arena) {
+    updateRunningActors(deltaSeconds, phase, passCues)
     updateAlienModels(phase)
     return
   }

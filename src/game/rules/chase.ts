@@ -1,14 +1,12 @@
+import { DEFAULT_ARENA } from '../../config/arenaContent'
+import { clearOfProps } from './shipGeometry'
 import type { SeatId } from '../model/types'
 import type { ChaseCoin } from './chaseCoins'
 import type { BoardPower, ShadowDecoy, SymbiosisShot } from './roundPowers'
 
 /** Owner-revised 30m horizontal × 15m deep area, centered on the authored room. */
 export const CHASE_CONFIG = {
-  minX: 1,
-  maxX: 31,
-  minZ: 8.5,
-  maxZ: 23.5,
-  deckSetupSeconds: 5,
+  ...DEFAULT_ARENA.bounds,
   throwRadius: 1.5,
   throwEdgeTolerance: 0.2,
   throwEdgeGraceSeconds: 0.15,
@@ -40,6 +38,9 @@ export interface ChasePlayer {
   vaccinatedUntil?: number
   immuneUntil: number
   invisibleUntil: number
+  rootedUntil?: number
+  slowedUntil?: number
+  camouflaged?: boolean
   touchedThisRound: boolean
   /** Monotonic server-owned discontinuity marker; clients must not interpolate a teleport. */
   teleportRevision?: number
@@ -49,6 +50,8 @@ export interface ChaseArenaState {
   coins?: ChaseCoin[]
   powers?: BoardPower[]
   shadows?: ShadowDecoy[]
+  traps?: { id: string; owner: SeatId; x: number; z: number; endsAt: number }[]
+  anchors?: { id: string; owner: SeatId; x: number; z: number; toX: number; toZ: number; at: number; endsAt: number }[]
   shots?: SymbiosisShot[]
   staticAnimationFallback: boolean
   /** Server-accepted held inputs for bounded, presentation-only extrapolation. */
@@ -87,7 +90,9 @@ export function normalizeMove(x: number, z: number) {
   return { x: x / divisor, z: z / divisor }
 }
 export function chaseSpeedMultiplier(player: ChasePlayer, now: number): number {
+  if ((player.rootedUntil ?? 0) > now) return 0
   return (
+    ((player.slowedUntil ?? 0) > now ? 0.5 : 1) *
     (player.frozenUntil > now && (player.vaccinatedUntil ?? 0) <= now ? CHASE_CONFIG.freezeSpeedMultiplier : 1) *
     (player.turboUntil > now ? CHASE_CONFIG.turboSpeedMultiplier : 1)
   )
@@ -111,8 +116,15 @@ export function moveChasePlayer(
   const beforeX = player.x,
     beforeZ = player.z
   const speed = CHASE_CONFIG.speed * chaseSpeedMultiplier(player, now)
-  player.x = Math.max(CHASE_CONFIG.minX, Math.min(CHASE_CONFIG.maxX, player.x + input.x * speed * dt))
-  player.z = Math.max(CHASE_CONFIG.minZ, Math.min(CHASE_CONFIG.maxZ, player.z + input.z * speed * dt))
+  const dx = input.x * speed * dt
+  const dz = input.z * speed * dt
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.18))
+  for (let i = 0; i < steps; i++) {
+    const x = Math.max(CHASE_CONFIG.minX, Math.min(CHASE_CONFIG.maxX, player.x + dx / steps))
+    if (clearOfProps(x, player.z)) player.x = x
+    const z = Math.max(CHASE_CONFIG.minZ, Math.min(CHASE_CONFIG.maxZ, player.z + dz / steps))
+    if (clearOfProps(player.x, z)) player.z = z
+  }
   player.moving = Math.hypot(player.x - beforeX, player.z - beforeZ) > 0.00001
   if (player.moving && faceMovement) player.yaw = Math.atan2(input.x, input.z)
 }

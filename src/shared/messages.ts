@@ -8,6 +8,7 @@ const action = {
 }
 
 export const room = registerMessages({
+  progressSnapshot: Schemas.Map({ payload: Schemas.String }),
   requestJoin: Schemas.Map({ displayName: Schemas.String }),
   clientHeartbeat: Schemas.Map({ requestId: Schemas.String }),
   requestReady: Schemas.Map({ ...action, loadout: Schemas.Optional(Schemas.Array(Schemas.Array(Schemas.String))) }),

@@ -28,9 +28,7 @@ describe('bounded throw contact forgiveness', () => {
     const g = new ChaseMatchEngine(41)
     g.join('human', 'PLAYER')
     g.ready()
-    g.advance(
-      GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + CHASE_CONFIG.deckSetupSeconds
-    )
+    g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds)
     for (const seat of g.state.seats) seat.isBot = false
     const players = g.state.arena!.players,
       alien = g.state.aliens[0]

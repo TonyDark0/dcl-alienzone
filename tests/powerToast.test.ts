@@ -23,7 +23,7 @@ describe('latest-only compact power toast', () => {
     expect(stepPowerToast(state, 'b', [], true, 2).lastSequence).toBe(0)
   })
   it('matches the first score row size, clears desktop tools and honours compact layout', () => {
-    expect(powerToastLayout(false, false)).toEqual({ top: 202, right: 56, width: 208, height: 34 })
-    expect(powerToastLayout(true, true)).toEqual({ top: 82, right: 12, width: 164, height: 28 })
+    expect(powerToastLayout(false, false)).toEqual({ top: 290, right: 56, width: 208, height: 34 })
+    expect(powerToastLayout(true, true)).toEqual({ top: 220, right: 12, width: 164, height: 28 })
   })
 })

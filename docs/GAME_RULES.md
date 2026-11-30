@@ -7,7 +7,7 @@ A baby alien has hatched aboard the ship. Avoid its attacks and finish three rou
 1. Play opens preparation for three ordered decks of three cards. Find Match submits that validated plan and joins the table; bots fill remaining positions, up to eight astronauts. See [Round Powers and Loadouts](ROUND_POWERS_AND_LOADOUTS.md) for the authoritative v6 card contract.
 2. The three-second opaque countdown prepares the camera and actors. The room reveals your assigned astronaut in close-up for 0.6s, then eases out to your tracked drone view over 1.8s during the existing visible standing/seating intro. No alien fuse runs during this reveal.
 3. A five-second first-round order review appears after the visible intro, before the first alien or fuse. Future decks were already selected before matchmaking. Round starters use an isolated seeded shuffle without repetition; later rounds resume from previous positions with a new original holder and the next planned deck, discarding all leftovers.
-4. Desktop: WASD moves in screen-relative directions, E throws and F activates the ready card. Mobile: the native joystick moves/aims, with explicit THROW and ready-card touch controls. Direction changes send immediately; the suit turns quickly without a turning-radius movement arc. Merely touching never passes an alien. A fixed-heading, nominal 60° drone follows your own astronaut at center, 10% closer than the former shared camera; not all of the 30×15m area must remain visible. All three rounds show the victim's close-up to everyone and return smoothly to your tracked view. Only the victim receives shake, red flashes and TAP targets. Native avatars remain hidden and immobile; the server owns every proxy.
+4. Desktop: WASD moves in screen-relative directions, E throws and F activates the ready card. Mobile: the native joystick moves/aims, with explicit THROW and ready-card touch controls. Direction changes send immediately; the suit turns quickly without a turning-radius movement arc. Merely touching never passes an alien. A fixed-heading, nominal 60° drone follows your own astronaut at center, 10% closer than the former shared camera; not all of the 30×15m area must remain visible. All three rounds show the victim's close-up to everyone and return smoothly to your tracked view. Everyone feels camera shake. Only the victim receives red flashes and TAP targets. Native avatars remain hidden and immobile; the server owns every proxy.
 5. The original timer expires after 28 seconds, without resetting on a tag. Only its holder is attacked. All movement stops for the existing five-second takeover cinematic and containment challenge.
 6. First and second attacks are contained narratively. The third ends the match. Rematch and Main Menu remain available after results are saved.
 
@@ -38,16 +38,16 @@ Epic success does not create an unconditional +2 grant. Shadow needs an actual d
 
 ## Round coins
 
-- Exactly ten coins spawn together at the start of each of the three rounds: thirty spawned per match, never more than ten available at once. Positions are seeded separately from cards, starters and containment, one metre inside the movement edges, at least 1.5m apart and outside the central furniture/room clearance. They do not spawn directly on an astronaut.
+- Each round starts with twelve shared coins. Collecting the last coin immediately spawns twelve more. Positions are seeded separately from cards, starters and containment, one metre inside the movement edges, at least 1.5m apart and outside the central furniture/room clearance. They do not spawn directly on an astronaut.
 - The server checks the astronaut proxy's swept movement within a 0.65m combined contact radius. The first contact in the simulation step wins; exact ties use seat ID, not human/bot status or packet arrival order. No click/key is required on desktop or mobile.
-- A collected coin disappears for every player, grants exactly +1 and is never replaced during that round. Remaining coins expire without awarding points at takeover. The next round starts with ten new positions, not leftovers plus ten. No coins are active during intro, deck setup, takeover or results.
+- A collected coin disappears for every player, grants exactly +1 and leaves the rest of the batch in place. Remaining coins expire without awarding points at takeover. The next round starts with twelve fresh positions. No coins are active during intro, deck setup, takeover or results.
 - Invisible, slowed, boosted and alien-carrying astronauts can collect using the same rules. Coins do not reset the fuse, activate cards, change alien ownership or count as successful throws.
 - Non-carrying bots may seek public coins while evaluating threats. Coins are score opportunities only: no inventory, shop balance, daily grant or persistent currency is introduced.
 - A larger, high-contrast +1 numeric notice appears above the collector. Shared coin GLBs spin, bob and scale in with a short bounce; those visuals never decide collection or delay eligibility.
 
 ## Cards
 
-Prepare **three decks of three cards**, one per round, before matchmaking. The preview defaults to Freeze, Skip and Invisible in each round but permits all eight approved deck powers. This is not a persistent unlock/reward grant. Unused cards expire at takeover; the next planned deck replaces them.
+Prepare **three decks of three cards**, one per round, before matchmaking. The preview defaults to Freeze, Skip and Invisible in each round and accepts the four basic cards plus earned Epics. Unused cards expire at takeover; the next planned deck replaces them.
 
 F / tapping the ready card activates only the queue head. Ordering never activates a power or restores a spent card. Current-round reordering remains available without pausing. Chaos resolves immediately and advances the queue; it does not arm an incoming redirect or lock ordering. Future-round decks cannot change during the match. General is green and repeatable; each red Epic type can occupy only one slot per match; purple Rare powers appear only on the board.
 
@@ -64,13 +64,13 @@ F / tapping the ready card activates only the queue head. Ordering never activat
 | Turbo        | Rare pickup | Exactly one appearance per round. Collect for 2x until round end or a cancelling Freeze.                                                                |
 | Echo         | Rare pickup | Exactly one appearance per match in a random round. Spawn a second transferable scoring alien sharing the original fuse; no attack or round carry-over. |
 
-Turbo and Echo auto-activate on server-confirmed contact, never enter a hand, and do not replace the ten score coins. Uncollected pickups expire; neither respawns. Their appearance times/positions are seeded independently. No eligible Echo recipient means no consumption or activation point until it can resolve.
+Turbo and Echo auto-activate on server-confirmed contact, never enter a hand, and do not replace the shared score coins. Uncollected pickups expire; neither respawns. Their appearance times/positions are seeded independently. No eligible Echo recipient means no consumption or activation point until it can resolve.
 
 One shared activation cooldown is 1.2 seconds. Timed effects clear at takeover; active cards become spent. Hidden Watch remains attached to the affected player, not to every future holder. Rejected activations do not spend cards. Cards announce icon, name and caster for 0.9 seconds in a nonblocking top-right notification, aligned and sized to the first scoreboard row. A new activation immediately replaces the old notification; there is no central queue.
 
 Freeze has a temporary cyan/glossy material treatment on affected astronauts. Invisible shows a 25%-opacity ghost only to its owner; other players still see no astronaut, name, marker or shadow. Material transitions are presentation only and restore the authored skin; they do not change card duration, movement, targeting rules or score.
 
-Persistent unlock criteria, card ownership, rewards and shop pricing are not live. See [Progression Proposal](PROGRESSION_PROPOSAL.md). Several new powers temporarily reuse existing PNGs; distinct final art is pending. Full interactions, visibility guarantees and implementation assumptions are recorded in [Round Powers and Loadouts](ROUND_POWERS_AND_LOADOUTS.md).
+See [card ownership and weekly scoring](PROGRESSION_PROPOSAL.md). Full interactions, visibility guarantees and implementation assumptions are recorded in [Round Powers and Loadouts](ROUND_POWERS_AND_LOADOUTS.md).
 
 ## Takeover containment
 

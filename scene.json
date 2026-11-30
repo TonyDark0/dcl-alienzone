@@ -4,7 +4,7 @@
   "display": {
     "title": "DCL Alienzone",
     "description": "Pass the alien before it takes control. A social push-your-luck game for 1–8 players.",
-    "navmapThumbnail": "images/scene-thumbnail.png"
+    "navmapThumbnail": "images/alienzone-launch.jpg"
   },
   "owner": "",
   "contact": {
@@ -12,19 +12,40 @@
     "email": ""
   },
   "main": "bin/index.js",
-  "tags": ["game", "social"],
+  "tags": [
+    "game",
+    "social"
+  ],
   "scene": {
     "base": "0,0",
-    "parcels": ["0,0", "0,1", "1,0", "1,1", "2,0", "2,1"]
+    "parcels": [
+      "0,0",
+      "0,1",
+      "1,0",
+      "1,1",
+      "2,0",
+      "2,1",
+      "3,0",
+      "3,1"
+    ]
   },
   "spawnPoints": [
     {
       "name": "spawn1",
       "default": true,
       "position": {
-        "x": [15, 17],
-        "y": [0, 0],
-        "z": [3, 5]
+        "x": [
+          15,
+          17
+        ],
+        "y": [
+          0,
+          0
+        ],
+        "z": [
+          3,
+          5
+        ]
       },
       "cameraTarget": {
         "x": 16,

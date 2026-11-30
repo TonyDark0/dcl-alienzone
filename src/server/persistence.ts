@@ -22,7 +22,3 @@ export async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
     return []
   }
 }
-
-export async function saveLeaderboard(entries: LeaderboardEntry[]): Promise<boolean> {
-  return Storage.set(LEADERBOARD_KEY, JSON.stringify(entries.slice(0, 100)))
-}

@@ -16,24 +16,15 @@ export function runningAnimation(
   holding = false,
   movementMultiplier?: number
 ) {
+  if (state === 'IDLE' || state === 'FROZEN') {
+    return { clip: holding ? 'AST_HOLD_SAFE' : 'AST_IDLE_STANDING', speed: 1, loop: true, fallback: false }
+  }
   const carrying = holding || state === 'RUN_HOLDING'
-  const desired = carrying
-    ? RUNNING_CLIPS.RUN_HOLDING
-    : state === 'IDLE'
-      ? undefined
-      : state === 'FROZEN'
-        ? undefined
-        : RUNNING_CLIPS[state]
+  const desired = carrying ? RUNNING_CLIPS.RUN_HOLDING : RUNNING_CLIPS[state]
   const speed =
-    state === 'IDLE' || state === 'FROZEN'
-      ? 0
-      : (movementMultiplier ??
-        (state === 'SLOW'
-          ? CHASE_CONFIG.freezeSpeedMultiplier
-          : state === 'TURBO'
-            ? CHASE_CONFIG.turboSpeedMultiplier
-            : 1))
+    movementMultiplier ??
+    (state === 'SLOW' ? CHASE_CONFIG.freezeSpeedMultiplier : state === 'TURBO' ? CHASE_CONFIG.turboSpeedMultiplier : 1)
   return desired && available.includes(desired)
     ? { clip: desired, speed, loop: true, fallback: false }
-    : { clip: 'AST_IDLE_STANDING', speed: state === 'IDLE' && !carrying ? 1 : 0, loop: true, fallback: !!desired }
+    : { clip: 'AST_IDLE_STANDING', speed: 0, loop: true, fallback: !!desired }
 }

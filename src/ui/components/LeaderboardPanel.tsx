@@ -1,6 +1,6 @@
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
 
-import type { UiLeaderboardEntry } from '../state/uiState'
+import { getUiState, type UiLeaderboardEntry } from '../state/uiState'
 import { UI_COLORS, UI_SPACING, UI_TYPE } from '../theme/tokens'
 import { Panel } from './Panel'
 import { SciFiSurface } from './SciFiSurface'
@@ -8,6 +8,7 @@ import { PageNavigation } from './PageNavigation'
 import { pageWindow } from '../state/pagination'
 
 let leaderboardPage = 0
+let weeklyView = true
 
 interface LeaderboardPanelProps {
   entries: UiLeaderboardEntry[]
@@ -23,7 +24,13 @@ function rankingOrder(a: UiLeaderboardEntry, b: UiLeaderboardEntry): number {
 }
 
 export function LeaderboardPanel({ entries, loading, compact, expanded = false }: LeaderboardPanelProps) {
-  const rankedEntries = [...entries].sort(rankingOrder).slice(0, expanded ? 10 : compact ? 4 : 5)
+  const progress = getUiState().progress
+  const weekly = weeklyView && !!progress
+  const rankedEntries = weekly
+    ? progress.weekly
+        .slice(0, expanded ? 100 : compact ? 4 : 5)
+        .map((e) => ({ displayName: e.name, bestHeat: e.score, wins: 0 }))
+    : [...entries].sort(rankingOrder).slice(0, expanded ? 10 : compact ? 4 : 5)
   const records = pageWindow(rankedEntries, leaderboardPage, expanded ? 4 : rankedEntries.length || 1)
 
   return (
@@ -36,7 +43,32 @@ export function LeaderboardPanel({ entries, loading, compact, expanded = false }
         flexDirection: 'column'
       }}
     >
-      <Label value="RECORDS" fontSize={UI_TYPE.caption} color={UI_COLORS.cyan} />
+      <UiEntity
+        uiTransform={{
+          width: '100%',
+          height: 42,
+          justifyContent: 'center',
+          alignItems: 'center',
+          pointerFilter: 'block'
+        }}
+        onMouseDown={() => {
+          weeklyView = !weeklyView
+          leaderboardPage = 0
+        }}
+      >
+        <Label
+          value={weekly ? 'WEEKLY   /   View all time →' : 'ALL TIME   /   View weekly →'}
+          fontSize={UI_TYPE.body}
+          color={UI_COLORS.cyan}
+        />
+      </UiEntity>
+      {progress && (
+        <Label
+          value={`Personal best ${progress.profile.best} · ${progress.profile.wins} wins · ${progress.profile.lifetimePoints} total points`}
+          fontSize={UI_TYPE.caption}
+          color={UI_COLORS.white}
+        />
+      )}
       <UiEntity
         uiTransform={{
           width: '100%',
@@ -45,17 +77,21 @@ export function LeaderboardPanel({ entries, loading, compact, expanded = false }
           margin: { top: 4, bottom: compact ? 12 : 18 }
         }}
       >
-        <Label value="WORLD LEADERBOARD" fontSize={compact ? UI_TYPE.body : UI_TYPE.strong} color={UI_COLORS.white} />
+        <Label
+          value={weekly ? 'WEEKLY · BEST FIVE' : 'WORLD LEADERBOARD'}
+          fontSize={compact ? UI_TYPE.body : UI_TYPE.strong}
+          color={UI_COLORS.white}
+        />
         <UiEntity uiTransform={{ flexGrow: 1 }} />
         <Label
-          value="BEST"
+          value={weekly ? 'POINTS' : 'BEST'}
           fontSize={UI_TYPE.caption}
           color={UI_COLORS.textMuted}
           textAlign="middle-right"
           uiTransform={{ width: compact ? 74 : 90 }}
         />
         <Label
-          value="WINS"
+          value={weekly ? '' : 'WINS'}
           fontSize={UI_TYPE.caption}
           color={UI_COLORS.textMuted}
           textAlign="middle-right"
@@ -71,7 +107,7 @@ export function LeaderboardPanel({ entries, loading, compact, expanded = false }
         <UiEntity uiTransform={{ flexGrow: 1, justifyContent: 'center' }}>
           <Label value="NO RECORDS YET" fontSize={UI_TYPE.body} color={UI_COLORS.alien} />
           <Label
-            value="PLAY A MATCH TO SET THE FIRST RECORD"
+            value={weekly ? 'FINISH A MATCH WITH AT LEAST TWO HUMAN PLAYERS' : 'PLAY A MATCH TO SET THE FIRST RECORD'}
             fontSize={UI_TYPE.caption}
             color={UI_COLORS.textMuted}
             uiTransform={{ margin: { top: UI_SPACING.sm } }}
@@ -116,7 +152,7 @@ export function LeaderboardPanel({ entries, loading, compact, expanded = false }
                   uiTransform={{ width: compact ? 74 : 90 }}
                 />
                 <Label
-                  value={`${entry.wins}`}
+                  value={weekly ? '' : String(entry.wins)}
                   fontSize={compact ? UI_TYPE.body : UI_TYPE.strong}
                   color={UI_COLORS.alien}
                   textAlign="middle-right"

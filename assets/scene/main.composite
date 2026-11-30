@@ -61,12 +61,12 @@
         "513": {
           "json": {
             "position": {
-              "x": 16,
+              "x": 16.54426,
               "y": 0.08,
-              "z": 16
+              "z": 17.032
             },
             "scale": {
-              "x": 1,
+              "x": 0.978,
               "y": 1,
               "z": 1
             },
@@ -94,7 +94,7 @@
           "json": {
             "src": "assets/Models/environment/az_env_spaceship_containment_room_v001.glb",
             "visibleMeshesCollisionMask": 0,
-            "invisibleMeshesCollisionMask": 0
+            "invisibleMeshesCollisionMask": 3
           }
         }
       }
@@ -600,7 +600,7 @@
           "json": {
             "name": "DCL Alienzone",
             "description": "Pass the alien before it takes control. A social push-your-luck game for 1–8 players.",
-            "thumbnail": "images/scene-thumbnail.png",
+            "thumbnail": "images/alienzone-launch.jpg",
             "categories": [
               "game",
               "social"
@@ -632,6 +632,14 @@
                 },
                 {
                   "x": 2,
+                  "y": 1
+                },
+                {
+                  "x": 3,
+                  "y": 0
+                },
+                {
+                  "x": 3,
                   "y": 1
                 }
               ],

@@ -2,7 +2,7 @@ const ROOT = 'assets/Images/ui/tutorial/v001'
 
 export const OBJECTIVE_LORE =
   'A baby alien hatched inside the ship. When its timer expires, it attacks the astronaut carrying it.'
-export const OBJECTIVE_GOAL = 'Avoid the attacks and finish all 3 rounds with the most points.'
+export const OBJECTIVE_GOAL = 'Highest score after three rounds wins.'
 
 export const OBJECTIVE_STEPS = [
   {
@@ -10,48 +10,42 @@ export const OBJECTIVE_STEPS = [
     icon: `${ROOT}/az_ui_tutorial_move_v001.png`,
     desktop: 'W A S D',
     touch: 'MOVE JOYSTICK',
-    description:
-      'Run around the ship to escape the carrier, approach a target or collect coins. Everyone has the same base speed.'
+    description: 'Dodge the carrier and collect coins.'
   },
   {
     title: 'GET CLOSE & THROW',
     icon: `${ROOT}/az_ui_tutorial_throw_v001.png`,
     desktop: 'SPACE · THROW',
     touch: 'TAP THROW ALIEN',
-    description:
-      'Carry the alien near an eligible astronaut. When THROW lights up, press it for +1 on a successful pass. Touching alone never passes it.'
+    description: 'Get within range. Throw when the button lights up.'
   },
   {
     title: 'PREPARE & PLAY CARDS',
     icon: `${ROOT}/az_ui_tutorial_deck_v001.png`,
     desktop: 'F · ACTIVATE',
     touch: 'TAP THE READY CARD',
-    description:
-      'Set 3 cards for each round before finding a match. Play the first card for +1. Reorder any time; unused cards expire each round.'
+    description: 'Pack three cards per round. Play them in order.'
   },
   {
     title: 'COLLECT SHARED COINS',
     icon: `${ROOT}/az_ui_tutorial_coins_v001.png`,
     desktop: 'FIRST CONTACT · +1',
     touch: 'FIRST CONTACT · +1',
-    description:
-      'Be first to touch a coin for +1. There are 10 per round, shared by everyone. Collected coins vanish; leftovers expire, with no respawn.'
+    description: 'Clear the batch to spawn more coins.'
   },
   {
     title: 'WATCH THE ALIEN',
     icon: `${ROOT}/az_ui_tutorial_danger_v001.png`,
     desktop: 'SHARED TIMER',
     touch: 'SHARED TIMER',
-    description:
-      'The original alien attacks its holder when time runs out. Holding it gives no points. Avoid both aliens for an entire round to earn +1.'
+    description: 'Pass before the timer runs out.'
   },
   {
     title: 'CONTAIN THE ATTACK',
     icon: `${ROOT}/az_ui_tutorial_contain_v001.png`,
     desktop: 'CLICK LIT TARGETS',
     touch: 'TAP LIT TARGETS',
-    description:
-      'If attacked, hit at least 3 of 5 timed targets for +1. The crew contains attacks 1 and 2. Attack 3 ends the match, even if you earn the bonus.'
+    description: 'Hit three of five targets for a bonus point.'
   }
 ] as const
 

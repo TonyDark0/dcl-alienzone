@@ -24,7 +24,7 @@ Entry: **HOW TO PLAY → OBJECTIVE**. Three pages, two whole illustrated steps p
 
 ![Coins](../assets/Images/ui/tutorial/v001/az_ui_tutorial_coins_v001.png)
 
-**COLLECT SHARED COINS — first contact gives +1.** Ten coins spawn per round, thirty per match. First contact collects a coin once for everyone; no mid-round replacement. Leftovers expire at takeover. These are match points, not currency.
+**COLLECT SHARED COINS — first contact gives +1.** Twelve coins appear together. The last pickup reveals the next batch. Leftovers expire at takeover. These are match points, not currency.
 
 ## 3. Survival and containment
 

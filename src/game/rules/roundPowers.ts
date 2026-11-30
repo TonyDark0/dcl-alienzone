@@ -1,6 +1,7 @@
-import type { SeatId } from '../model/types'
+import { clearOfProps } from './shipGeometry'
+import type { AlienId, SeatId } from '../model/types'
 import { CHASE_CONFIG } from './chase'
-import { createRoundCoins, coinContactTime, type CoinMotion } from './chaseCoins'
+import { createRoundCoins, firstContactSeat, type CoinMotion } from './chaseCoins'
 import { nextRandom } from './deck'
 
 export interface BoardPower {
@@ -11,12 +12,16 @@ export interface BoardPower {
   opensAt: number
 }
 
+export const CHAOS_MIN_DISTANCE = 8
+export const CHAOS_RECENT_DISTANCE = 4
+
 /** Independent seeded stream; reject solid furniture/body overlap, not dangerous neighborhoods. */
 export function chaosDestination(
   seed: number,
   cast: number,
   origin: { x: number; z: number },
-  bodies: readonly { x: number; z: number }[]
+  bodies: readonly { x: number; z: number }[],
+  previous?: { x: number; z: number }
 ) {
   let random = (seed ^ Math.imul(cast + 1, 104729) ^ 0x54454c45) >>> 0
   // Avalanche nearby match seeds before sampling; the LCG alone correlates its first output.
@@ -32,8 +37,10 @@ export function chaosDestination(
   const minZ = CHASE_CONFIG.minZ + 0.45,
     maxZ = CHASE_CONFIG.maxZ - 0.45
   const valid = (p: { x: number; z: number }) =>
+    clearOfProps(p.x, p.z, 0.5) &&
     Math.hypot(p.x - 16, p.z - 16) >= 4 &&
-    Math.hypot(p.x - origin.x, p.z - origin.z) >= 2 &&
+    Math.hypot(p.x - origin.x, p.z - origin.z) >= CHAOS_MIN_DISTANCE &&
+    (!previous || Math.hypot(p.x - previous.x, p.z - previous.z) >= CHAOS_RECENT_DISTANCE) &&
     bodies.every((body) => Math.hypot(p.x - body.x, p.z - body.z) >= 0.75)
   for (let attempt = 0; attempt < 128; attempt++) {
     const point = { x: minX + next() * (maxX - minX), z: minZ + next() * (maxZ - minZ) }
@@ -60,6 +67,9 @@ export interface ShadowDecoy {
   endsAt: number
 }
 export interface SymbiosisShot {
+  alienId: AlienId
+  source: SeatId
+  target?: SeatId
   id: string
   x: number
   z: number
@@ -75,9 +85,10 @@ export function createRoundPowers(
   seed: number,
   round: number,
   players: readonly { x: number; z: number }[],
-  now: number
+  now: number,
+  coins: readonly { x: number; z: number }[] = []
 ): BoardPower[] {
-  const positions = createRoundCoins(seed ^ 0x504f5745, round, players)
+  const positions = createRoundCoins(seed ^ 0x504f5745, round, [...players, ...coins])
   const types: BoardPower['type'][] = round === echoRound(seed) ? ['TURBO', 'DUPLICATE'] : ['TURBO']
   return types.map((type, i) => ({
     ...positions[i],
@@ -87,15 +98,13 @@ export function createRoundPowers(
   }))
 }
 export function firstPowerCollector(power: BoardPower, motions: readonly CoinMotion[]) {
-  return motions
-    .map((motion) => ({ seatId: motion.seatId, time: coinContactTime(power, motion) }))
-    .filter((hit): hit is { seatId: SeatId; time: number } => hit.time !== null)
-    .sort((a, b) => a.time - b.time || a.seatId - b.seatId)[0]?.seatId
+  return firstContactSeat(power, motions)
 }
 /** First body intersecting the forward 5m segment. Never bend the shot toward a target. */
 export function forwardHit<T extends { x: number; z: number }>(
   source: { x: number; z: number; yaw: number },
-  targets: readonly T[]
+  targets: readonly T[],
+  maxDistance = 5
 ): T | undefined {
   const dx = Math.sin(source.yaw),
     dz = Math.cos(source.yaw)
@@ -108,7 +117,7 @@ export function forwardHit<T extends { x: number; z: number }>(
       const entry = along - Math.sqrt(Math.max(0, 0.4 ** 2 - perpendicular ** 2))
       return { target, along, perpendicular, entry: Math.max(0, entry) }
     })
-    .filter((hit) => hit.along >= 0 && hit.entry <= 5 && hit.perpendicular <= 0.4)
+    .filter((hit) => hit.along >= 0 && hit.entry <= maxDistance && hit.perpendicular <= 0.4)
     .sort((a, b) => a.entry - b.entry)[0]?.target
 }
 export function moveShadow(shadow: ShadowDecoy, seed: number, dt: number, now: number) {
@@ -117,11 +126,18 @@ export function moveShadow(shadow: ShadowDecoy, seed: number, dt: number, now: n
   let yaw = (random / 0x100000000) * Math.PI * 2
   let x = shadow.x + Math.sin(yaw) * CHASE_CONFIG.speed * dt
   let z = shadow.z + Math.cos(yaw) * CHASE_CONFIG.speed * dt
-  if (x < CHASE_CONFIG.minX || x > CHASE_CONFIG.maxX || z < CHASE_CONFIG.minZ || z > CHASE_CONFIG.maxZ) {
+  if (
+    !clearOfProps(x, z) ||
+    x < CHASE_CONFIG.minX ||
+    x > CHASE_CONFIG.maxX ||
+    z < CHASE_CONFIG.minZ ||
+    z > CHASE_CONFIG.maxZ
+  ) {
     yaw += Math.PI
     x = shadow.x + Math.sin(yaw) * CHASE_CONFIG.speed * dt
     z = shadow.z + Math.cos(yaw) * CHASE_CONFIG.speed * dt
   }
+  if (!clearOfProps(x, z)) return
   shadow.x = Math.max(CHASE_CONFIG.minX, Math.min(CHASE_CONFIG.maxX, x))
   shadow.z = Math.max(CHASE_CONFIG.minZ, Math.min(CHASE_CONFIG.maxZ, z))
   shadow.yaw = yaw

@@ -1,3 +1,4 @@
+import { compareMatchScores } from '../game/rules/matchRanking'
 import type { SeatId, SeatState } from '../game/model/types'
 import type { LeaderboardEntry } from './persistence'
 
@@ -8,18 +9,12 @@ export interface CompletedMatchResult {
   won: boolean
 }
 
-function compareSeatsForWinner(a: SeatState, b: SeatState): number {
-  if (b.heat !== a.heat) return b.heat - a.heat
-  if (a.takeovers !== b.takeovers) return a.takeovers - b.takeovers
-  return b.successfulPasses - a.successfulPasses
-}
-
 export function isSeatWinner(seats: readonly SeatState[], seatId: SeatId): boolean {
   const candidate = seats.find((seat) => seat.id === seatId)
   if (!candidate) return false
 
   // A perfect tie is a shared win, matching the game tie-break policy.
-  return seats.every((seat) => compareSeatsForWinner(seat, candidate) >= 0)
+  return seats.every((seat) => compareMatchScores(seat, candidate) >= 0)
 }
 
 function rankingOrder(a: LeaderboardEntry, b: LeaderboardEntry): number {

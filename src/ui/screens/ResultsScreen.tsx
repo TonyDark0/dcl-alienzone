@@ -1,25 +1,40 @@
+import { rankMatchSeats } from '../../game/rules/matchRanking'
+import { goalLabel } from '../../game/rules/progression'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
 
 import { ActionButton } from '../components/ActionButton'
-import { requestRematch, requestReturnToLobby } from '../../client/gameClient'
+import { requestPrepareCards, requestRematch, requestReturnToLobby } from '../../client/gameClient'
 import { Panel } from '../components/Panel'
 import { getUiState } from '../state/uiState'
 import { UI_COLORS, UI_SPACING, UI_TYPE } from '../theme/tokens'
-import { entranceMotion } from '../state/uiMotion'
+import { easeOutUi, entranceMotion } from '../state/uiMotion'
 import { SciFiSurface } from '../components/SciFiSurface'
 
+import { CardSurface, CardIcon } from '../components/CardSurface'
+import { CHASE_CARD_DETAILS } from '../../game/rules/chaseCards'
+let revealedMatch = ''
+let revealStarted = 0
 export function ResultsScreen() {
   const state = getUiState()
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
-  const compact = (canvas?.height ?? 720) <= 800
-  const ranking = [...state.seats]
-    .sort((a, b) => b.heat - a.heat || a.takeovers - b.takeovers || b.successfulPasses - a.successfulPasses)
-    .map((seat, index) => ({ seat, rank: index + 1 }))
+  const compact = (canvas?.height ?? 720) <= 800 || (canvas?.width ?? 1920) < (canvas?.height ?? 1080)
+  const ranking = rankMatchSeats(state.seats)
   const localResult = ranking.find((entry) => entry.seat.isLocal)
   const rankedSeats = ranking.slice(0, 4)
-  if (localResult && localResult.rank > 4) rankedSeats[3] = localResult
+  if (localResult && !rankedSeats.includes(localResult)) rankedSeats[3] = localResult
   const visible = state.phase === 'MATCH_RESULT'
+  const reward =
+    visible && state.progress?.profile.lastMatch === state.matchId ? state.progress.profile.lastUnlock : undefined
+  if (reward && revealedMatch !== state.matchId) {
+    revealedMatch = state.matchId
+    revealStarted = Date.now()
+  }
+  const elapsed = Date.now() - revealStarted
+  const revealDuration = 3700
+  const reveal = reward && elapsed < revealDuration
+  const appear = easeOutUi(elapsed / 550)
+  const fade = Math.min(1, appear, (revealDuration - elapsed) / 420)
   const motion = entranceMotion('results-screen', visible)
 
   return (
@@ -44,7 +59,7 @@ export function ResultsScreen() {
           maxWidth: 720,
           height: compact ? '88%' : '72%',
           maxHeight: 620,
-          opacity: motion.opacity,
+          opacity: motion.opacity * (reveal ? 1 - 0.55 * fade : 1),
           position: { top: motion.offset },
           padding: compact ? UI_SPACING.lg : UI_SPACING.xl,
           flexDirection: 'column'
@@ -90,6 +105,7 @@ export function ResultsScreen() {
         >
           {rankedSeats.map(({ seat, rank }, index) => (
             <UiEntity
+              key={`result-seat-${seat.id}`}
               uiTransform={{
                 width: '100%',
                 height: compact ? 54 : 64,
@@ -122,28 +138,46 @@ export function ResultsScreen() {
             width: '100%',
             flexDirection: 'row',
             justifyContent: 'center',
+            alignItems: 'center',
+            flexShrink: 0,
             margin: { top: UI_SPACING.lg }
           }}
         >
-          <UiEntity uiTransform={{ margin: { right: UI_SPACING.md } }}>
-            <ActionButton
-              label="MAIN MENU"
-              hint="RETURN TO THE LOBBY"
-              tone="secondary"
-              width={compact ? 260 : 300}
-              interactionId="results-main-menu"
-              sound="menu"
-              onPress={requestReturnToLobby}
-            />
-          </UiEntity>
           <ActionButton
-            label="REMATCH"
-            hint="START A NEW CONTAINMENT"
-            width={compact ? 260 : 300}
-            interactionId="results-rematch"
-            onPress={requestRematch}
+            label={
+              state.progress?.profile.lastUnlock && state.progress.profile.lastMatch === state.matchId
+                ? 'PREPARE CARDS'
+                : 'MAIN MENU'
+            }
+            tone="secondary"
+            width="47%"
+            interactionId="results-main-menu"
+            sound="menu"
+            onPress={
+              state.progress?.profile.lastUnlock && state.progress.profile.lastMatch === state.matchId
+                ? requestPrepareCards
+                : requestReturnToLobby
+            }
           />
+          <UiEntity uiTransform={{ width: '3%', flexShrink: 0 }} />
+          <ActionButton label="REMATCH" width="47%" interactionId="results-rematch" onPress={requestRematch} />
         </UiEntity>
+        {state.progress?.profile.lastMatch === state.matchId && (
+          <Label
+            value={[
+              `+${localResult?.seat.heat ?? 0} pts · ${state.progress.profile.lifetimePoints} total`,
+              state.progress.profile.lastUnlock
+                ? 'Unlocked ' + state.progress.profile.lastUnlock.replace(/_/g, ' ')
+                : goalLabel(state.progress.profile),
+              state.progress.rank ? 'Weekly #' + state.progress.rank : ''
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            color={UI_COLORS.alien}
+            fontSize={UI_TYPE.caption}
+            uiTransform={{ width: '100%', height: 32 }}
+          />
+        )}
         {state.lastActionError ? (
           <Label
             value={state.lastActionError}
@@ -154,6 +188,56 @@ export function ResultsScreen() {
           />
         ) : null}
       </Panel>
+      {reveal && reward && (
+        <UiEntity
+          uiTransform={{
+            positionType: 'absolute',
+            position: { top: 0, left: 0 },
+            width: '100%',
+            height: '100%',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerFilter: 'block',
+            zIndex: 5,
+            opacity: fade
+          }}
+          uiBackground={{ color: UI_COLORS.scrim }}
+          onMouseDown={() => undefined}
+        >
+          <UiEntity
+            uiTransform={{
+              width: compact ? 280 : 328,
+              maxWidth: '80%',
+              height: compact ? 300 : 352,
+              position: { top: Math.round(62 * (1 - appear)) },
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexDirection: 'column',
+              padding: 18
+            }}
+          >
+            <CardSurface tone={UI_COLORS.warning} selected />
+            <Label value="CARD UNLOCKED" color={UI_COLORS.warning} fontSize={18} />
+            <UiEntity uiTransform={{ height: compact ? 150 : 178, alignItems: 'center', justifyContent: 'center' }}>
+              <CardIcon
+                icon={CHASE_CARD_DETAILS[reward].icon}
+                size={(compact ? 125 : 150) * (0.57 + 0.43 * appear + 0.14 * Math.sin(Math.PI * appear))}
+              />
+            </UiEntity>
+            <Label value={'<b>' + CHASE_CARD_DETAILS[reward].name + '</b>'} color={UI_COLORS.white} fontSize={25} />
+            <ActionButton
+              label="CONTINUE"
+              tone="secondary"
+              width="80%"
+              height={42}
+              interactionId="reward-continue"
+              onPress={() => {
+                revealStarted = Date.now() - revealDuration + 280
+              }}
+            />
+          </UiEntity>
+        </UiEntity>
+      )}
     </UiEntity>
   )
 }

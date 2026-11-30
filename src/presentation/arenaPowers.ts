@@ -1,12 +1,12 @@
+import { SUIT_FLOOR_Y } from './suitHeight'
 import {
   Animator,
   Billboard,
   BillboardMode,
   engine,
   GltfContainer,
-  GltfNodeModifiers,
+  VisibilityComponent,
   Material,
-  MaterialTransparencyMode,
   MeshRenderer,
   TextShape,
   Transform,
@@ -20,101 +20,111 @@ import { astronautVariantsForMatch } from './astronautVariants'
 import { smoothChasePose, type ChasePose } from './chaseMotion'
 
 const powers = new Map<string, Entity>()
-const shots = new Map<string, Entity>()
 const shadows = new Map<
   string,
   { entity: Entity; label: Entity; background: Entity; opacity: number; pose: ChasePose }
 >()
 export function clearArenaPowers() {
   for (const entity of powers.values()) engine.removeEntityWithChildren(entity)
-  for (const entity of shots.values()) engine.removeEntityWithChildren(entity)
   for (const { entity } of shadows.values()) engine.removeEntityWithChildren(entity)
   powers.clear()
-  shots.clear()
   shadows.clear()
 }
 /** Presentation of server-owned pickups/decoys only; no local contact or points. */
 export function updateArenaPowers(parent: Entity, dt: number) {
   const state = getUiState()
   const now = state.snapshotServerNow + Math.max(0, Date.now() - state.snapshotReceivedAtMs) / 1000
-  const current = state.phase === 'HOLDING' ? (state.arena?.powers ?? []) : []
-  for (const [id, entity] of powers)
-    if (!current.some((power) => power.id === id)) {
-      engine.removeEntityWithChildren(entity)
+  const arena = state.phase === 'HOLDING' ? state.arena : null
+  const models: Array<{
+    id: string
+    name: string
+    x: number
+    y: number
+    z: number
+    size: number
+    yaw: number
+    label?: string
+  }> = []
+  for (const p of arena?.powers ?? [])
+    models.push({
+      id: p.id,
+      name: p.type === 'TURBO' ? 'turbo' : 'echo',
+      x: p.x,
+      y: 0.9 + Math.sin(now * 3) * 0.12,
+      z: p.z,
+      size: 0.76,
+      yaw: Math.sin(now * 1.6) * 28,
+      label: CHASE_CARD_DETAILS[p.type].name
+    })
+  for (const t of arena?.traps ?? [])
+    models.push({
+      id: t.id,
+      name: 'decoy_coin',
+      x: t.x,
+      y: 0.55 + Math.sin(now * 2.5 + t.x) * 0.05,
+      z: t.z,
+      size: 0.4,
+      yaw: now * 60
+    })
+  for (const a of arena?.anchors ?? []) {
+    const t = Math.max(0, Math.min(1, (now - a.at) / (a.endsAt - a.at)))
+    models.push({
+      id: a.id,
+      name: 'anchor',
+      x: a.x + (a.toX - a.x) * t,
+      y: 0.9,
+      z: a.z + (a.toZ - a.z) * t,
+      size: 0.22,
+      yaw: now * 360
+    })
+  }
+  for (const p of arena?.players ?? [])
+    if (
+      p.camouflaged &&
+      (p.seatId === state.localSeatId ||
+        p.invisibleUntil <= now ||
+        (arena?.players[state.localSeatId ?? -1]?.vaccinatedUntil ?? 0) > now)
+    )
+      models.push({ id: 'camo-' + p.seatId, name: 'camo', x: p.x, y: SUIT_FLOOR_Y, z: p.z, size: 1, yaw: 0 })
+  for (const [id, e] of powers)
+    if (!models.some((m) => m.id === id)) {
+      engine.removeEntityWithChildren(e)
       powers.delete(id)
     }
-  for (const power of current) {
-    let entity = powers.get(power.id)
-    if (entity === undefined) {
-      entity = engine.addEntity()
-      Transform.create(entity, {
-        parent,
-        position: Vector3.create(power.x, 0.9, power.z),
-        scale: Vector3.create(0.95, 0.95, 0.95)
+  for (const m of models) {
+    let e = powers.get(m.id)
+    if (e === undefined) {
+      e = engine.addEntity()
+      powers.set(m.id, e)
+      Transform.create(e, { parent, scale: Vector3.create(m.size, m.size, m.size) })
+      GltfContainer.create(e, {
+        src:
+          m.name === 'camo'
+            ? 'assets/Models/environment/ship-props/prop-04.glb'
+            : 'assets/Models/powers/' + m.name + '.glb',
+        visibleMeshesCollisionMask: 0,
+        invisibleMeshesCollisionMask: 0
       })
-      Billboard.create(entity, { billboardMode: BillboardMode.BM_ALL })
-      MeshRenderer.setPlane(entity)
-      const texture = Material.Texture.Common({ src: CHASE_CARD_DETAILS[power.type].icon })
-      Material.setPbrMaterial(entity, {
-        texture,
-        albedoColor: Color4.White(),
-        roughness: 1,
-        metallic: 0,
-        emissiveTexture: texture,
-        emissiveColor: Color3.White(),
-        emissiveIntensity: 1,
-        transparencyMode: MaterialTransparencyMode.MTM_ALPHA_TEST,
-        alphaTest: 0.02,
-        castShadows: false
-      })
-      const label = engine.addEntity()
-      Transform.create(label, {
-        parent: entity,
-        position: Vector3.create(0, 0.65, 0),
-        scale: Vector3.create(0.16, 0.16, 0.16)
-      })
-      TextShape.create(label, {
-        text: CHASE_CARD_DETAILS[power.type].name,
-        fontSize: 3,
-        textColor: Color4.create(0.75, 0.55, 1, 1),
-        outlineColor: Color3.Black(),
-        outlineWidth: 0.15
-      })
-      powers.set(power.id, entity)
+      if (m.label) {
+        const label = engine.addEntity()
+        Transform.create(label, {
+          parent: e,
+          position: Vector3.create(0, 0.65, 0),
+          scale: Vector3.create(0.16, 0.16, 0.16)
+        })
+        Billboard.create(label, { billboardMode: BillboardMode.BM_ALL })
+        TextShape.create(label, {
+          text: m.label,
+          fontSize: 3,
+          textColor: Color4.create(0.75, 0.55, 1, 1),
+          outlineColor: Color3.Black(),
+          outlineWidth: 0.02
+        })
+      }
     }
-    Transform.getMutable(entity).position.y = 0.9 + Math.sin(now * 3) * 0.12
-  }
-  const activeShots = state.phase === 'HOLDING' ? (state.arena?.shots ?? []) : []
-  for (const [id, entity] of shots)
-    if (!activeShots.some((shot) => shot.id === id && shot.endsAt > now)) {
-      engine.removeEntityWithChildren(entity)
-      shots.delete(id)
-    }
-  for (const shot of activeShots) {
-    if (shot.endsAt <= now) continue
-    let entity = shots.get(shot.id)
-    if (entity === undefined) {
-      entity = engine.addEntity()
-      Transform.create(entity, { parent, scale: Vector3.create(0.45, 0.45, 0.45) })
-      MeshRenderer.setPlane(entity)
-      Billboard.create(entity, { billboardMode: BillboardMode.BM_ALL })
-      Material.setBasicMaterial(entity, {
-        texture: Material.Texture.Common({ src: 'assets/Images/ui/reactions/az_ui_reaction_alien_v001.png' }),
-        alphaTexture: Material.Texture.Common({
-          src: 'assets/Images/ui/reactions/az_ui_reaction_alien_alpha_v001.png'
-        }),
-        diffuseColor: Color4.White(),
-        alphaTest: 0.02,
-        castShadows: false
-      })
-      shots.set(shot.id, entity)
-    }
-    const t = Math.max(0, Math.min(1, (now - shot.at) / (shot.endsAt - shot.at)))
-    Transform.getMutable(entity).position = Vector3.create(
-      shot.x + (shot.toX - shot.x) * t,
-      1.1,
-      shot.z + (shot.toZ - shot.z) * t
-    )
+    const tr = Transform.getMutable(e)
+    tr.position = Vector3.create(m.x, m.y, m.z)
+    tr.rotation = Quaternion.fromEulerDegrees(0, m.yaw, 0)
   }
   const activeShadows = state.phase === 'HOLDING' ? (state.arena?.shadows ?? []) : []
   for (const [id, { entity }] of shadows)
@@ -128,7 +138,7 @@ export function updateArenaPowers(parent: Entity, dt: number) {
     let actor = shadows.get(shadow.id)
     if (!actor) {
       const entity = engine.addEntity()
-      Transform.create(entity, { parent, position: Vector3.create(shadow.x, 0, shadow.z) })
+      Transform.create(entity, { parent, position: Vector3.create(shadow.x, SUIT_FLOOR_Y, shadow.z) })
       GltfContainer.create(entity, {
         src: variants[shadow.owner],
         visibleMeshesCollisionMask: 0,
@@ -138,7 +148,7 @@ export function updateArenaPowers(parent: Entity, dt: number) {
       const label = engine.addEntity()
       Transform.create(label, {
         parent: entity,
-        position: Vector3.create(0, 1.512, 0),
+        position: Vector3.create(0, 1.712, 0),
         scale: Vector3.create(0.045, 0.045, 0.045)
       })
       Billboard.create(label, { billboardMode: BillboardMode.BM_ALL })
@@ -168,7 +178,7 @@ export function updateArenaPowers(parent: Entity, dt: number) {
     }
     const transform = Transform.getMutable(actor.entity)
     actor.pose = smoothChasePose(actor.pose, shadow, dt)
-    transform.position = Vector3.create(actor.pose.x, 0, actor.pose.z)
+    transform.position = Vector3.create(actor.pose.x, SUIT_FLOOR_Y, actor.pose.z)
     transform.rotation = Quaternion.fromEulerDegrees(0, (actor.pose.yaw * 180) / Math.PI, 0)
     const identified = shadow.owner === state.localSeatId || (viewer?.vaccinatedUntil ?? 0) > state.snapshotServerNow
     TextShape.getMutable(actor.label).text =
@@ -184,30 +194,8 @@ export function updateArenaPowers(parent: Entity, dt: number) {
     const opacity = Math.round(shadowOpacity(now, shadow.endsAt) * 20) / 20
     if (opacity !== actor.opacity) {
       actor.opacity = opacity
-      GltfNodeModifiers.createOrReplace(actor.entity, {
-        modifiers: [
-          {
-            path: '',
-            castShadows: opacity === 1,
-            material: {
-              material: {
-                $case: 'pbr',
-                pbr: {
-                  texture: Material.Texture.Common({
-                    src: 'assets/Images/textures/az_tex_gameplay_color_atlas_v001.png'
-                  }),
-                  albedoColor: Color4.create(1, 1, 1, opacity),
-                  roughness: 1,
-                  metallic: 0,
-                  transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND,
-                  alphaTest: 0,
-                  castShadows: opacity === 1
-                }
-              }
-            }
-          }
-        ]
-      })
+      // Blink the decoy during expiry without overriding a skinned renderer's material.
+      VisibilityComponent.createOrReplace(actor.entity, { visible: opacity >= 0.5 })
       TextShape.getMutable(actor.label).textColor = human
         ? Color4.create(0.72, 0.36, 1, opacity)
         : Color4.create(1, 1, 1, opacity)

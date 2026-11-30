@@ -1,3 +1,4 @@
+import { clearOfProps } from '../src/game/rules/shipGeometry'
 import { describe, expect, it } from 'vitest'
 import {
   CHASE_CONFIG,
@@ -9,7 +10,7 @@ import {
   chaseSpeedMultiplier
 } from '../src/game/rules/chase'
 import { CHASE_CARD_TYPES, dealChaseHand, STARTER_CARDS } from '../src/game/rules/chaseCards'
-import { createProgressionProfile, PROGRESSION_IMPLEMENTATION_ENABLED } from '../src/game/rules/progression'
+import { createProgressionProfile } from '../src/game/rules/progression'
 import { AVAILABLE_RUNNING_CLIPS, RUNNING_CLIPS, runningAnimation } from '../src/presentation/runningAnimation'
 
 describe('running movement and animation contract', () => {
@@ -24,13 +25,15 @@ describe('running movement and animation contract', () => {
   })
   it('clamps bounds and slows movement without stopping it', () => {
     const player = initialChasePlayer(0)
+    player.z = 10
     player.frozenUntil = 5
     const x = player.x
     moveChasePlayer(player, 1, 0, 1, 1)
     expect(player.x - x).toBeCloseTo(CHASE_CONFIG.speed * 0.5)
     expect(locomotionFor(player, true, 1)).toBe('SLOW')
     moveChasePlayer(player, 1, 0, 100, 6)
-    expect(player.x).toBe(CHASE_CONFIG.maxX)
+    expect(clearOfProps(player.x, player.z)).toBe(true)
+    expect(clearOfProps(player.x + 0.32, player.z)).toBe(false)
   })
   it('plays the delivered loops and scales the carrying and normal clip identically', () => {
     expect(AVAILABLE_RUNNING_CLIPS).toEqual(['AST_RUNNING', 'AST_RUNNING_ALIEN'])
@@ -47,27 +50,28 @@ describe('running movement and animation contract', () => {
     })
     expect(runningAnimation('IDLE')).toMatchObject({ clip: 'AST_IDLE_STANDING', speed: 1 })
     expect(runningAnimation('IDLE', AVAILABLE_RUNNING_CLIPS, true)).toMatchObject({
-      clip: 'AST_RUNNING_ALIEN',
-      speed: 0
+      clip: 'AST_HOLD_SAFE',
+      speed: 1
     })
     expect(runningAnimation('RUN', [])).toMatchObject({ clip: 'AST_IDLE_STANDING', speed: 0, fallback: true })
   })
   it('turns A/D in place, moves relative to facing and never turns around on S', () => {
     const p = initialChasePlayer(0)
-    p.x = p.z = 16
+    p.x = 16
+    p.z = 10
     p.yaw = 0
     steerChasePlayer(p, 0, 1, 0.25, 0)
     expect(p.x).toBe(16)
-    expect(p.z).toBe(16)
+    expect(p.z).toBe(10)
     expect(p.yaw).toBeCloseTo(0.6)
     expect(p.moving).toBe(false)
     const yaw = p.yaw
     steerChasePlayer(p, 1, 0, 0.1, 0)
     expect(p.x).toBeGreaterThan(16)
-    expect(p.z).toBeGreaterThan(16)
+    expect(p.z).toBeGreaterThan(10)
     steerChasePlayer(p, -1, 0, 0.1, 0)
     expect(p.x).toBeCloseTo(16)
-    expect(p.z).toBeCloseTo(16)
+    expect(p.z).toBeCloseTo(10)
     expect(p.yaw).toBe(yaw)
     steerChasePlayer(p, 0, -1, 0.25, 0)
     expect(p.yaw).toBeCloseTo(0)
@@ -90,15 +94,15 @@ describe('starter unlocks and deferred progression', () => {
       const hand = dealChaseHand(7, seat)
       expect(hand).toHaveLength(3)
       expect(new Set(hand.map((card) => card.id)).size).toBe(3)
-      expect(new Set(hand.map((card) => card.type))).toEqual(new Set(STARTER_CARDS))
+      expect(new Set(hand.map((card) => card.type)).size).toBe(3)
       expect(hand.filter((card) => card.state === 'ARMED')).toHaveLength(1)
       expect(hand.every((card) => (STARTER_CARDS as readonly string[]).includes(card.type))).toBe(true)
       expect(hand).toEqual(dealChaseHand(7, seat))
     }
     expect(dealChaseHand(7, 0)).not.toEqual(dealChaseHand(8, 0))
   })
-  it('defines ten approved powers including round pickups, with no Reverse', () => {
-    expect(CHASE_CARD_TYPES).toHaveLength(10)
+  it('defines seventeen approved powers including round pickups, with no Reverse', () => {
+    expect(CHASE_CARD_TYPES).toHaveLength(17)
     expect(CHASE_CARD_TYPES).toContain('TURBO')
     expect(CHASE_CARD_TYPES).not.toContain('REVERSE')
   })
@@ -106,8 +110,7 @@ describe('starter unlocks and deferred progression', () => {
     const a = createProgressionProfile(),
       b = createProgressionProfile()
     a.unlockedCards.pop()
-    expect(b.unlockedCards).toHaveLength(3)
-    expect(b.claimedRewardIds).toHaveLength(0)
-    expect(PROGRESSION_IMPLEMENTATION_ENABLED).toBe(false)
+    expect(b.unlockedCards).toHaveLength(4)
+    expect(b.dailyUnlocks).toBe(0)
   })
 })

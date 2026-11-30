@@ -16,7 +16,7 @@ export function hudLayout(width: number, height: number, mobile: boolean, insetW
 export function powerToastLayout(compact: boolean, mobile: boolean) {
   const edge = compact ? 12 : 24
   return {
-    top: (mobile ? edge : 118) + (compact ? 60 : 72) + 4 + (compact ? 6 : 8),
+    top: (mobile ? 150 : 206) + (compact ? 60 : 72) + 4 + (compact ? 6 : 8),
     right: mobile ? edge : 56,
     width: (compact ? 176 : 224) - (compact ? 12 : 16),
     height: compact ? 28 : 34

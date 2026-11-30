@@ -1,7 +1,7 @@
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
-import { OBJECTIVE_GOAL, OBJECTIVE_LORE, OBJECTIVE_STEPS } from '../state/tutorial'
+import { OBJECTIVE_GOAL, OBJECTIVE_STEPS } from '../state/tutorial'
 import { UI_COLORS } from '../theme/tokens'
-import { SciFiSurface } from './SciFiSurface'
+import { CardSurface } from './CardSurface'
 
 /** Whole illustrated steps, not a scrollable wall of text. Two steps per page. */
 export function ObjectiveInstructions({
@@ -20,19 +20,12 @@ export function ObjectiveInstructions({
   const u = (value: number) => value * density
   const start = Math.max(0, Math.min(2, page)) * 2
   return (
-    <UiEntity uiTransform={{ width: '100%', flexDirection: 'column' }}>
-      <Label
-        value={OBJECTIVE_LORE}
-        fontSize={u(compact ? 14 : 17)}
-        color={UI_COLORS.textMuted}
-        textAlign="top-left"
-        uiTransform={{ width: '100%', height: u(narrow ? 64 : compact ? 46 : 56), flexShrink: 0 }}
-      />
+    <UiEntity uiTransform={{ width: '100%', flexGrow: 1, justifyContent: 'center', flexDirection: 'column' }}>
       <Label
         value={OBJECTIVE_GOAL}
         fontSize={u(compact ? 14 : 18)}
         color={UI_COLORS.alien}
-        textAlign="top-left"
+        textAlign="middle-center"
         uiTransform={{ width: '100%', height: u(narrow ? 46 : 36), flexShrink: 0 }}
       />
       <UiEntity
@@ -50,7 +43,7 @@ export function ObjectiveInstructions({
               margin: { bottom: u(10) }
             }}
           >
-            <SciFiSurface quiet tone={index === 0 ? UI_COLORS.cyan : UI_COLORS.alien} />
+            <CardSurface tone={index === 0 ? UI_COLORS.cyan : UI_COLORS.alien} />
             <UiEntity
               uiTransform={{
                 width: u(narrow ? 72 : compact ? 64 : 80),
@@ -82,26 +75,13 @@ export function ObjectiveInstructions({
                 value={step.description}
                 color={UI_COLORS.textMuted}
                 fontSize={u(narrow ? 14 : compact ? 15 : 17)}
-                textAlign="top-left"
+                textAlign="middle-center"
                 uiTransform={{ width: '100%', height: u(narrow ? 84 : 80), flexShrink: 0 }}
               />
             </UiEntity>
           </UiEntity>
         ))}
       </UiEntity>
-      <Label
-        value={
-          page === 0
-            ? 'NO AUTO-PASS · Only a successful, in-range throw scores.'
-            : page === 1
-              ? 'GENERAL: repeatable · EPIC: once per match · RARE: board pickups only.'
-              : '3 ROUNDS · No elimination · Highest total wins.'
-        }
-        fontSize={u(compact ? 12 : 14)}
-        color={UI_COLORS.textMuted}
-        textAlign="middle-center"
-        uiTransform={{ width: '100%', height: u(narrow ? 40 : 32), flexShrink: 0 }}
-      />
     </UiEntity>
   )
 }

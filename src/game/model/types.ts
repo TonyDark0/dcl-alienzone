@@ -27,6 +27,13 @@ export const PLAYABLE_CARD_TYPES = [
   'TURBO',
   'SHADOW',
   'SYMBIOSIS',
+  'DASH',
+  'ENCORE',
+  'DECOY_COIN',
+  'ANCHOR',
+  'PULSE',
+  'SWAP',
+  'CAMO',
   'VACUNE'
 ] as const
 export type CardType = (typeof PLAYABLE_CARD_TYPES)[number]
@@ -41,6 +48,7 @@ export interface CardSlotState {
   id: string
   type: CardType
   state: CardState
+  copiedFrom?: CardType
   targetSeatId?: SeatId
 }
 

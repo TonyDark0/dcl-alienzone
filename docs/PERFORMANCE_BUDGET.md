@@ -8,8 +8,8 @@
 - Astronaut: up to 3,000 triangles each, 24,000 for eight.
 - Seats: one reusable instanced GLB, minimized after visual approval.
 - Avoid decorative geometry that does not improve gameplay readability.
-- Round coins: ten shared-source GLB instances, 26 triangles each (260 total), with at most twenty runtime entities including pivot roots. No per-coin unique materials, textures or physics colliders.
-- Shadow reuses its owner's 3,416-triangle GLB, with at most eight temporary clones (27,328 extra triangles) and no physics colliders. Inspected GLB-only worst case: 16 astronauts × 3,416 + eight chairs × 166 + environment 1,142 + coins 260 = **57,386 triangles**, before name/marker/primitive geometry. This approaches six parcels' 60,000 guidance. Native mobile frame pacing and the final alien/VFX budget need review; no automatic GLB reduction or parcel expansion is approved.
+- Round coins: twelve shared-source GLB instances, 26 triangles each (312 total), with at most twenty-four runtime entities including pivot roots. No per-coin unique materials, textures or physics colliders.
+- Shadow reuses its owner's 3,416-triangle GLB, with at most eight temporary clones (27,328 extra triangles) and no physics colliders. Inspected GLB-only worst case: 16 astronauts × 3,416 + eight chairs × 166 + environment 1,142 + coins 260 = **57,386 triangles**, before name/marker/primitive geometry. That estimate predates the revised environment. The owner observed 59,094 triangles and 23 textures in the six-parcel preview, with higher peaks during play. The new 4×2 footprint allows 80,000 triangles. Measure peak counts and frame pacing in the updated client.
 - Rare board pickups and Symbiosis flight use existing-icon billboard quads, not additional 3D assets. Clone records and render entities expire at takeover/menu cleanup; natural exit blinks/fades during the existing five-second life.
 
 ## Materials and textures

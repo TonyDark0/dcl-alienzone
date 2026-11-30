@@ -4,6 +4,7 @@ import type { UiSeatView } from '../state/uiState'
 import { UI_COLORS, UI_SPACING, UI_TYPE } from '../theme/tokens'
 
 interface SeatChipProps {
+  rank: number
   seat: UiSeatView
   compact?: boolean
 }
@@ -19,12 +20,13 @@ const SEAT_COLORS = [
   UI_COLORS.cyan
 ] as const
 
-export function SeatChip({ seat, compact = false }: SeatChipProps) {
+export function SeatChip({ rank, seat, compact = false }: SeatChipProps) {
   const tone = seat.isHolder ? UI_COLORS.danger : seat.isLocal ? UI_COLORS.alien : UI_COLORS.cyanMuted
   const seatColor = SEAT_COLORS[seat.id]
 
   return (
     <UiEntity
+      key={seat.id}
       uiTransform={{
         width: '100%',
         height: compact ? 28 : 34,
@@ -42,7 +44,7 @@ export function SeatChip({ seat, compact = false }: SeatChipProps) {
         uiBackground={{ color: seatColor }}
       />
       <Label
-        value={`${seat.id + 1}  ${seat.name}${seat.alienCount > 0 ? `  ${seat.alienCount === 2 ? '×2' : '●'}` : ''}`}
+        value={`${rank}  ${seat.name}${seat.alienCount > 0 ? `  ${seat.alienCount === 2 ? '×2' : '●'}` : ''}`}
         fontSize={compact ? 10 : UI_TYPE.caption}
         color={seat.isBot ? UI_COLORS.textMuted : UI_COLORS.white}
         uiTransform={{ flexGrow: 1 }}

@@ -24,7 +24,10 @@ export function syncMatchStateToUi(state: Readonly<MatchSnapshot>) {
   const aliens: UiAlienView[] = state.aliens.map((alien) => ({
     id: alien.id,
     holderSeatId: alien.holderSeatId,
-    holderName: state.seats[alien.holderSeatId].displayName,
+    holderName:
+      state.arena?.players[alien.holderSeatId]?.camouflaged && alien.holderSeatId !== state.localSeatId
+        ? 'UNKNOWN'
+        : state.seats[alien.holderSeatId].displayName,
     turn: alien.turn,
     isLocalHolder: alien.holderSeatId === state.localSeatId,
     inTransit: state.now < alien.readyAt,
@@ -113,27 +116,37 @@ export function syncMatchStateToUi(state: Readonly<MatchSnapshot>) {
       })),
     cardReadyAt: localSeat?.interventionReadyAt ?? 0,
     passPending: passStillPending,
-    cards: state.localHand.map((card) => ({
-      id: card.id,
-      tier: state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type].rarity : undefined,
-      type: card.type,
-      category: cardCategory(card.type),
-      name: (state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type] : CARD_DETAILS[card.type]).name,
-      icon: (state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type] : CARD_DETAILS[card.type]).icon,
-      description: (state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type] : CARD_DETAILS[card.type])
-        .description,
-      state: card.state,
-      targetSeatId: card.targetSeatId
-    })),
+    cards: state.localHand.map((slot) => {
+      const card = slot.type === 'ENCORE' && slot.copiedFrom ? { ...slot, type: slot.copiedFrom } : slot
+      return {
+        id: card.id,
+        tier: state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type].rarity : undefined,
+        type: card.type,
+        category: cardCategory(card.type),
+        name:
+          (slot.copiedFrom ? '↻ ' : '') +
+          (state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type] : CARD_DETAILS[card.type]).name,
+        icon: (state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type] : CARD_DETAILS[card.type]).icon,
+        description: (state.arena && isChaseCard(card.type) ? CHASE_CARD_DETAILS[card.type] : CARD_DETAILS[card.type])
+          .description,
+        state: card.state,
+        targetSeatId: card.targetSeatId
+      }
+    }),
     seats: state.seats.map((seat) => ({
       id: seat.id as SeatId,
       name: seat.id === state.localSeatId ? 'YOU' : seat.displayName,
       displayName: seat.displayName,
       heat: seat.heat,
       isBot: seat.isBot,
-      isHolder: state.aliens.some((alien) => alien.holderSeatId === seat.id),
+      isHolder:
+        (!state.arena?.players[seat.id]?.camouflaged || seat.id === state.localSeatId) &&
+        state.aliens.some((alien) => alien.holderSeatId === seat.id),
       isLocal: seat.id === state.localSeatId,
-      alienCount: state.aliens.filter((alien) => alien.holderSeatId === seat.id).length,
+      alienCount:
+        state.arena?.players[seat.id]?.camouflaged && seat.id !== state.localSeatId
+          ? 0
+          : state.aliens.filter((alien) => alien.holderSeatId === seat.id).length,
       takeovers: seat.takeovers,
       successfulPasses: seat.successfulPasses
     })),

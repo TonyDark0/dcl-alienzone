@@ -6,13 +6,13 @@ Owner-approved running-mode revision, 2026-10-31. This supersedes older deck/car
 
 Play New Match opens a touch-compatible deck builder **before joining the match**. Prepare three ordered decks of exactly three cards each, one deck per round. Three separate round blocks display all nine numbered slots. Tap a slot in any round; the replacement catalog names the exact round and card being edited. The portrait-card library has All/General/Epic filters. Choosing an option opens a preview, not a replacement. EQUIP CARD changes only the highlighted slot; EARLIER / LATER moves the selected equipped card within that round. Card 1 is used first. Already-placed Epics remain inspectable, show their occupied round/slot and cannot be equipped twice; replacing one frees it for another slot. READY · FIND MATCH submits the complete plan. The server validates it before starting; future-round decks cannot change after entry. Rematch reuses the submitted plan; Main Menu permits editing before a new match.
 
-| Category | Color  | Availability                                               | Cards                                 |
-| -------- | ------ | ---------------------------------------------------------- | ------------------------------------- |
-| General  | Green  | Repeatable across round decks                              | Freeze, Hidden Watch, Invisible, Skip |
-| Epic     | Red    | Each type can occupy only one slot across the entire match | Chaos, Shadow, Symbiosis, Vacune      |
-| Rare     | Purple | Shared board pickups only, never selectable in a deck      | Turbo, Echo                           |
+| Category | Color  | Availability                                               | Cards                                                                                 |
+| -------- | ------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| General  | Green  | Repeatable across round decks                              | Freeze, Hidden Watch, Invisible, Skip                                                 |
+| Epic     | Red    | Each type can occupy only one slot across the entire match | Chaos, Shadow, Symbiosis, Vacune, Dash, Encore, Decoy Coin, Pulse, Anchor, Swap, Camo |
+| Rare     | Purple | Shared board pickups only, never selectable in a deck      | Turbo, Echo                                                                           |
 
-Skip's General classification and Symbiosis/Vacune's Epic classification are implementation assumptions announced to the owner. General duplicates are permitted within the three-slot limit; Epic duplicates are rejected across all nine slots. The local preview makes the approved eight deck powers selectable; persistent unlocks, card ownership, reward chests and currency remain disabled proposals, not grants.
+Skip's General classification and Symbiosis/Vacune's Epic classification are implementation assumptions announced to the owner. General duplicates are permitted within the three-slot limit; Epic duplicates are rejected across all nine slots. The server verifies ownership of all equipped Epics. See [unlock order and daily requirements](PROGRESSION_PROPOSAL.md).
 
 Each round activates only its own planned deck. Discard **all** remaining cards at takeover, including unused and active cards. Replace with the next prepared deck when the next round starts. F / touch activates the first available card; ordinary live reordering changes only the current round and does not pause anything. The existing five-second first-round review remains after seating. A shared 1.2s activation cooldown remains.
 
@@ -28,7 +28,7 @@ Each round activates only its own planned deck. Discard **all** remaining cards 
 
 ## Rare board pickups
 
-Positions and appearance times use an isolated seeded stream. They appear 2–9s into the round, inside the movement area and away from initial astronauts/central furniture. There is exactly one Turbo appearance per round and exactly one Echo appearance per match in one seeded random round. Uncollected pickups expire at takeover; no respawn or carry-over. They do not replace or increase the ten score coins per round.
+Positions and appearance times use an isolated seeded stream. They appear 2–9s into the round, inside the movement area and away from initial astronauts/central furniture. There is exactly one Turbo appearance per round and exactly one Echo appearance per match in one seeded random round. Uncollected pickups expire at takeover; no respawn or carry-over. They do not replace or increase the shared score coins.
 
 The server selects the first swept body contact after appearance; ties use seat ID. Astronauts, including bots, can collect. Decoys cannot. A pickup cannot be activated remotely from a menu or injected into a hand.
 
@@ -85,6 +85,6 @@ Activation awards +1. The first accepted foreign Freeze or Echo activation while
 
 - Existing icon PNGs are reused as temporary artwork for Shadow, Symbiosis, Vacune and Turbo; no new assets or final icon art were generated in this revision.
 - The latest-only 0.9s top-right announcement and per-astronaut +1 notices remain. New tier frames apply to cards and the tutorial. Score displays stay numeric.
-- Retain tracked camera, all three shared takeover close-ups and local-only shake/red/tapping.
+- Retain tracked camera, all three shared takeover close-ups and shared shake and victim-only red flashes/tapping.
 - Automated tests must cover deck validation/expiry, seeded appearance, once-only contact/points, protection on both aliens, Chaos bounds/determinism/snapshot snaps/no swept pickups, decoy expiry/traps, ray misses/first body, Vacune visibility and worst-case snapshot size.
 - Native desktop/mobile verification is still required for touch layout, clone identification, alpha sorting, collision feel, simultaneous clone creation and frame pacing. Eight 3,416-triangle clones add up to 27,328 triangles; the inspected core GLB peak is ~57,386 triangles before labels/markers/primitive geometry, close to the six-parcel 60,000 guidance. Final alien/VFX geometry needs a fresh budget review. No parcel expansion or GLB modification is assumed.

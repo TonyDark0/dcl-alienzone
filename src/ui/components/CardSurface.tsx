@@ -1,9 +1,13 @@
 import ReactEcs, { UiEntity } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
-import { CARD_SLICES, CARD_TEXTURES, mixUiColor } from '../theme/sciFiSkins'
 import { UI_COLORS } from '../theme/tokens'
+import { CARD_TEXTURES, CARD_SLICES, mixUiColor } from '../theme/sciFiSkins'
 
-/** Thin double-bezel collectible frame. Color never multiplies into live icon/text children. */
+export const cardColors = {
+  GENERAL: Color4.fromHexString('#65C79DFF'),
+  EPIC: Color4.fromHexString('#ED7785FF'),
+  RARE: Color4.fromHexString('#78B6F7FF')
+}
 export function CardSurface({
   tone,
   hover = 0,
@@ -14,67 +18,49 @@ export function CardSurface({
   selected?: boolean
 }) {
   return (
+    <MatteSurface
+      fill={Color4.fromHexString('#10223FFF')}
+      edge={mixUiColor(tone, UI_COLORS.white, (selected ? 0.28 : 0) + hover * 0.17)}
+    />
+  )
+}
+export function MatteSurface({ fill, edge }: { fill: Color4; edge?: Color4 }) {
+  const layer = {
+    positionType: 'absolute' as const,
+    position: { top: 0, left: 0 },
+    width: '100%' as const,
+    height: '100%' as const,
+    pointerFilter: 'none' as const
+  }
+  return (
     <UiEntity
-      uiTransform={{
-        positionType: 'absolute',
-        position: { top: 0, left: 0 },
-        width: '100%',
-        height: '100%',
-        pointerFilter: 'none'
-      }}
+      uiTransform={layer}
       uiBackground={{
         texture: { src: CARD_TEXTURES.fill },
         textureMode: 'nine-slices',
         textureSlices: CARD_SLICES,
-        color: mixUiColor(UI_COLORS.white, tone, selected ? 0.36 : 0.08 + hover * 0.08)
-      }}
-    />
-  )
-}
-
-export function CardHologram({
-  icon,
-  tone,
-  size = 80,
-  hover = 0,
-  density = 1
-}: {
-  icon: string
-  tone: Color4
-  size?: number
-  hover?: number
-  density?: number
-}) {
-  return (
-    <UiEntity
-      uiTransform={{
-        width: '100%',
-        height: size + 28 * density,
-        flexShrink: 0,
-        alignItems: 'center',
-        justifyContent: 'center',
-        pointerFilter: 'none'
+        color: fill
       }}
     >
-      <UiEntity
-        uiTransform={{
-          positionType: 'absolute',
-          position: { bottom: 0 },
-          width: size * 1.35,
-          height: 38 * density,
-          pointerFilter: 'none'
-        }}
-        uiBackground={{ texture: { src: CARD_TEXTURES.pedestal }, textureMode: 'stretch', color: tone }}
-      />
-      <UiEntity
-        uiTransform={{
-          width: size,
-          height: size,
-          margin: { bottom: (16 + hover * 4) * density },
-          pointerFilter: 'none'
-        }}
-        uiBackground={{ texture: { src: icon, filterMode: 'bi-linear', wrapMode: 'clamp' }, textureMode: 'stretch' }}
-      />
+      {edge && (
+        <UiEntity
+          uiTransform={layer}
+          uiBackground={{
+            texture: { src: CARD_TEXTURES.frame },
+            textureMode: 'nine-slices',
+            textureSlices: CARD_SLICES,
+            color: edge
+          }}
+        />
+      )}
     </UiEntity>
+  )
+}
+export function CardIcon({ icon, size }: { icon: string; size: number }) {
+  return (
+    <UiEntity
+      uiTransform={{ width: size, height: size, flexShrink: 0, pointerFilter: 'none' }}
+      uiBackground={{ texture: { src: icon, filterMode: 'bi-linear', wrapMode: 'clamp' }, textureMode: 'stretch' }}
+    />
   )
 }

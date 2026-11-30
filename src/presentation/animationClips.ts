@@ -1,13 +1,10 @@
 // Verified against the exported animation input accessors in all eight variants.
 export const ASTRONAUT_CLIP_SECONDS = {
-  AST_SIT_DOWN: 3.566666666666667,
   AST_PASS: 0.4
 } as const
 
 export const ASTRONAUT_CLIPS = {
   idleStanding: 'AST_IDLE_STANDING',
-  sitDown: 'AST_SIT_DOWN',
-  idleSeated: 'AST_IDLE_SEATED',
   receiveLeft: 'AST_RECEIVE_LEFT',
   receiveRight: 'AST_RECEIVE_RIGHT',
   holdSafe: 'AST_HOLD_SAFE',

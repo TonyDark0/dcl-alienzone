@@ -45,12 +45,13 @@ describe('fair, deterministic open-room bot steering', () => {
     expect(planChaseBot(self, [a, b], [0, 1], 10, 7)).toEqual(before)
   })
   it('escapes a visible threat without running into the boundary and varies roaming by seat', () => {
-    const self = player(0, CHASE_CONFIG.minX + 0.3, CHASE_CONFIG.minZ + 0.3)
-    const threat = player(1, self.x + 1, self.z + 1)
+    const self = player(0, CHASE_CONFIG.maxX - 0.3, CHASE_CONFIG.minZ + 0.3)
+    const threat = player(1, self.x - 1, self.z + 1)
     const plan = planChaseBot(self, [threat], [1], 10, 19)
     const next = { ...self }
     aimChasePlayer(next, 1, plan.heading, 0.25, 10)
-    expect(next.x).toBeGreaterThan(self.x)
+    expect(next.x).toBeLessThanOrEqual(self.x)
+    expect(Math.hypot(next.x - self.x, next.z - self.z)).toBeGreaterThan(0.5)
     expect(next.z).toBeGreaterThanOrEqual(self.z)
     const headings = new Set(
       Array.from({ length: 8 }, (_, seat) => planChaseBot(player(seat, 24, 16), [], [], 10, 19).heading)
@@ -60,13 +61,24 @@ describe('fair, deterministic open-room bot steering', () => {
 })
 
 describe('authoritative human/bot speed parity', () => {
+  it.each([2, 3])('keeps full movement input for real bots alongside %i humans', (humans) => {
+    const g = new ChaseMatchEngine(41)
+    for (let i = 0; i < humans; i++) g.join(String(i), String(i))
+    g.ready()
+    g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + 0.5)
+    const snapshot = g.snapshot(0)
+    const bots = snapshot.seats.filter((seat) => seat.isBot)
+    expect(bots).toHaveLength(8 - humans)
+    for (const bot of bots) {
+      expect(snapshot.arena?.motion?.find((input) => input.seatId === bot.id)?.x).toBe(1)
+    }
+  })
+
   it('uses the shuffled starters in real rounds and keeps a live motion snapshot within 13KB', () => {
     const g = new ChaseMatchEngine(41)
     g.join('human', 'PLAYER')
     g.ready()
-    g.advance(
-      GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + CHASE_CONFIG.deckSetupSeconds
-    )
+    g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds)
     const starters: SeatId[] = []
     for (let round = 0; round < 3; round++) {
       expect(g.state.phase).toBe('HOLDING')
@@ -97,9 +109,7 @@ describe('authoritative human/bot speed parity', () => {
         const g = new StraightBotEngine(35)
         g.join('human', 'PLAYER')
         g.ready()
-        g.advance(
-          GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + CHASE_CONFIG.deckSetupSeconds
-        )
+        g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds)
         for (const seat of g.state.seats) {
           seat.isBot = seat.id === 1
           seat.hand = []
@@ -107,21 +117,21 @@ describe('authoritative human/bot speed parity', () => {
         const human = g.state.arena!.players[0],
           bot = g.state.arena!.players[1]
         for (const p of [human, bot]) {
-          p.x = 24
-          p.z = 16
+          p.x = 12
+          p.z = 11
           p.frozenUntil = ['FREEZE', 'BOTH'].includes(effect) ? g.state.now + 2 : 0
           p.turboUntil = ['TURBO', 'BOTH'].includes(effect) ? g.state.now + 5 : 0
         }
         g.heading = (heading * Math.PI) / 4
         g.aimInput(1, 1, g.heading, ++g.sequence)
-        for (let step = 1; step <= 10; step++) {
+        for (let step = 1; step <= 5; step++) {
           g.aimInput(0, 1, g.heading, step)
           g.advance(0.1)
         }
         expect(bot.x).toBeCloseTo(human.x, 8)
         expect(bot.z).toBeCloseTo(human.z, 8)
         const factor = effect === 'FREEZE' ? 0.5 : effect === 'TURBO' ? 2 : 1
-        expect(Math.hypot(human.x - 24, human.z - 16)).toBeCloseTo(CHASE_CONFIG.speed * factor, 8)
+        expect(Math.hypot(human.x - 12, human.z - 11)).toBeCloseTo(0.5 * CHASE_CONFIG.speed * factor, 8)
       }
   })
 })

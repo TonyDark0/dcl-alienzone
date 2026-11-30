@@ -43,7 +43,7 @@ These records may begin as a manual playtest sheet. Runtime game events do not i
 - Compare humans/bots under equal base speed and effect rules, accounting for experience and active player count.
 - Review avoided-alien versus aggressive-transfer strategies, early-leader conversion, card choices and tactical value.
 - Inspect range/arrival/anti-return rejections, hidden/immune targets, Echo occupancy and ownership consistency.
-- Confirm exactly ten coin spawns per round, at most ten present, once-only collection and no respawn.
+- Confirm twelve coins per batch, once-only collection and refill only on the final pickup.
 - Confirm one Turbo per round, one Echo appearance per match and no deck injection.
 - Measure FPS/frame-time spikes, input-to-feedback delay, snapshot delay, asset failures and memory through repeated rematches.
 - Exercise eight participants/maximum Shadow effects, transparency and UI readability around native controls.

@@ -1,3 +1,5 @@
+import { DEFAULT_ARENA } from '../config/arenaContent'
+
 export const ASTRONAUT_VARIANT_PATHS = [
   'assets/Models/characters/astronaut/variants/az_chr_astronaut_skin_01_v001.glb',
   'assets/Models/characters/astronaut/variants/az_chr_astronaut_skin_02_v001.glb',
@@ -10,7 +12,7 @@ export const ASTRONAUT_VARIANT_PATHS = [
 ] as const
 
 export const ASSET_PATHS = {
-  environment: 'assets/Models/environment/az_env_spaceship_containment_room_v001.glb',
+  environment: DEFAULT_ARENA.model,
   coin: 'assets/Models/environment/coin.glb',
   astronaut: ASTRONAUT_VARIANT_PATHS[0],
   alien: 'assets/Models/characters/alien/az_chr_alien_riftling_v002.glb',

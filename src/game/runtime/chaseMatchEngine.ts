@@ -1,3 +1,4 @@
+import { displace, traceShot } from '../rules/epicMovement'
 import { type AlienId, type SeatId } from '../model/types'
 import {
   CHASE_CONFIG,
@@ -18,9 +19,9 @@ import {
 } from '../rules/chaseCards'
 import { MatchEngine, type ActionResult, type AlienState } from './matchEngine'
 import { planChaseBot, roundStarter, type BotPlanMemory } from '../rules/chaseBots'
-import { createRoundCoins, resolveCoinContacts } from '../rules/chaseCoins'
+import { coinContactTime, createRoundCoins, resolveCoinContacts } from '../rules/chaseCoins'
 import { nearbyThrowTarget, type RecentThrowTarget } from '../rules/throwProximity'
-import { botLoadout, handForRound, validateLoadout, type MatchLoadout } from '../rules/loadouts'
+import { botLoadout, defaultLoadout, handForRound, validateLoadout, type MatchLoadout } from '../rules/loadouts'
 import { isChaosSuccess, isVacuneSuccess, type ChaosFollowup } from '../rules/epicScoring'
 import {
   chaosDestination,
@@ -44,15 +45,39 @@ export class ChaseMatchEngine extends MatchEngine {
   private throwTargets = new Map<AlienId, RecentThrowTarget>()
   private loadouts = new Map<SeatId, MatchLoadout>()
   private returnProtection = new Map<AlienId, { giver: SeatId; receiver: SeatId; turn: number; until: number }>()
+  private humanPassers = new Set<SeatId>()
+  private humanDistance = new Map<SeatId, number>()
+  humanParticipated(seat: SeatId) {
+    return (
+      this.humanPassers.has(seat) ||
+      (this.humanDistance.get(seat) ?? 0) >= 1 ||
+      (this.matchUses.get(seat)?.ANY ?? 0) > 0
+    )
+  }
+
+  private matchUses = new Map<SeatId, Record<string, number>>()
+  humanCardUses(seat: SeatId) {
+    return { ...this.matchUses.get(seat) }
+  }
+  private previousCard = new Map<SeatId, ChaseCardType>()
+  private coinBatch = 0
   private chaosCasts = 0
+  private chaosOrigins = new Map<SeatId, { x: number; z: number }>()
+  private dashFollowups = new Map<SeatId, ChaosFollowup>()
   private chaosFollowups = new Map<SeatId, ChaosFollowup>()
   private vacuneBonusPending = new Set<SeatId>()
 
   constructor(seed = 1, matchId = `chase-${seed}`, unlocked: readonly ChaseCardType[] = STARTER_CARDS) {
     super(seed, matchId)
     this.state.rulesVersion = '6.2-epic-success-scoring'
+    const starts = createRoundCoins(seed ^ 0x53504157, 0, [])
     this.state.arena = {
-      players: this.state.seats.map((seat) => initialChasePlayer(seat.id)),
+      players: this.state.seats.map((seat) => ({
+        ...initialChasePlayer(seat.id),
+        x: starts[seat.id].x,
+        z: starts[seat.id].z,
+        yaw: Math.atan2(16 - starts[seat.id].x, 16 - starts[seat.id].z)
+      })),
       coins: [],
       powers: [],
       shadows: [],
@@ -77,12 +102,6 @@ export class ChaseMatchEngine extends MatchEngine {
     return yes()
   }
 
-  protected finishCrewSeating() {
-    this.state.phase = 'DECK_SETUP'
-    this.state.phaseEndsAt = this.state.now + CHASE_CONFIG.deckSetupSeconds
-    this.state.revision++
-  }
-
   protected beginRound(_holder: SeatId) {
     super.beginRound(roundStarter(this.state.seed, this.state.round, this.state.seats.length))
     const s = this.state
@@ -92,6 +111,7 @@ export class ChaseMatchEngine extends MatchEngine {
     this.throwTargets.clear()
     this.returnProtection.clear()
     this.chaosFollowups.clear()
+    this.dashFollowups.clear()
     this.vacuneBonusPending.clear()
     // Discard the entire previous round; never carry unused cards or legacy Echo grants.
     for (const seat of s.seats) {
@@ -102,13 +122,19 @@ export class ChaseMatchEngine extends MatchEngine {
     for (const player of s.arena!.players) {
       player.moving = false
       player.frozenUntil = player.immuneUntil = player.invisibleUntil = 0
+      player.camouflaged = false
+      player.rootedUntil = player.slowedUntil = 0
       player.turboUntil = 0
       player.vaccinatedUntil = 0
       player.touchedThisRound = s.aliens.some((alien) => alien.holderSeatId === player.seatId)
     }
     s.aliens[0].readyAt = s.now + CHASE_CONFIG.arrivalGraceSeconds
+    this.previousCard.clear()
+    s.arena!.traps = []
+    s.arena!.anchors = []
+    this.coinBatch = 0
     s.arena!.coins = createRoundCoins(s.seed, s.round, s.arena!.players)
-    s.arena!.powers = createRoundPowers(s.seed, s.round, s.arena!.players, s.now)
+    s.arena!.powers = createRoundPowers(s.seed, s.round, s.arena!.players, s.now, s.arena!.coins)
     s.arena!.shadows = []
     s.arena!.shots = []
   }
@@ -162,6 +188,7 @@ export class ChaseMatchEngine extends MatchEngine {
   join(playerId: string, name: string): SeatId | null {
     const wasBot = this.state.seats.find((seat) => seat.playerId === playerId)?.isBot
     const seatId = super.join(playerId, name)
+    if (seatId !== null && wasBot === undefined) this.configureLoadout(seatId, defaultLoadout())
     if (seatId !== null && wasBot) this.resetMovementInput(seatId)
     return seatId
   }
@@ -186,6 +213,7 @@ export class ChaseMatchEngine extends MatchEngine {
         Math.hypot(decoy.x - source.x, decoy.z - source.z) <
           Math.hypot(this.state.arena!.players[target].x - source.x, this.state.arena!.players[target].z - source.z))
     ) {
+      this.recordFlight(alien, decoy.x, decoy.z)
       this.hitShadow(alien, decoy)
       return yes()
     }
@@ -198,7 +226,11 @@ export class ChaseMatchEngine extends MatchEngine {
     const source = this.state.arena!.players[alien.holderSeatId]
     return nearbyThrowTarget(
       source,
-      this.state.arena!.players.filter((target) => this.eligibleTarget(alien, target.seatId)),
+      this.state.arena!.players.filter(
+        (target) =>
+          this.eligibleTarget(alien, target.seatId) &&
+          !(this.state.seats[alien.holderSeatId].isBot && target.camouflaged)
+      ),
       this.throwTargets.get(alien.id),
       this.state.now,
       alien.turn
@@ -293,14 +325,47 @@ export class ChaseMatchEngine extends MatchEngine {
     )
   }
 
+  private recordFlight(alien: AlienState, toX: number, toZ: number, target?: SeatId) {
+    const s = this.state
+    const source = s.arena!.players[alien.holderSeatId]
+    s.arena!.shots!.push({
+      id: `${alien.id}:${alien.turn}:${s.now}`,
+      alienId: alien.id,
+      source: source.seatId,
+      target,
+      x: source.x,
+      z: source.z,
+      toX,
+      toZ,
+      at: s.now,
+      endsAt: s.now + 0.35
+    })
+  }
+
   private transfer(alien: AlienState, target: SeatId, via?: 'SYMBIOSIS'): boolean {
     if (!this.eligibleTarget(alien, target)) return false
     const s = this.state
     const source = alien.holderSeatId
     const chaosSuccess = isChaosSuccess(this.chaosFollowups.get(source), alien, s.round, s.now)
+    const dash = this.dashFollowups.get(source)
+    const dashSuccess =
+      dash &&
+      dash.alienId === alien.id &&
+      dash.turn === alien.turn &&
+      dash.round === s.round &&
+      s.now - dash.activatedAt <= 2
+    this.dashFollowups.delete(source)
     this.chaosFollowups.delete(source)
     this.throwTargets.delete(alien.id)
     this.recentRecipients.set(source, { seatId: target, until: s.now + 4 })
+    if (!via) this.recordFlight(alien, s.arena!.players[target].x, s.arena!.players[target].z, target)
+    for (const p of s.arena!.players) {
+      if (p.camouflaged && p.seatId !== target && p.seatId !== source) {
+        s.seats[p.seatId].heat++
+        this.emit('REACTION_RESOLVED', alien.id, [p.seatId], 1, 'CAMO +1', 'CAMO')
+      }
+      p.camouflaged = false
+    }
     alien.holderSeatId = target
     alien.turn++
     this.returnProtection.set(alien.id, {
@@ -314,14 +379,15 @@ export class ChaseMatchEngine extends MatchEngine {
     s.arena!.players[target].touchedThisRound = true
     s.seats[source].heat++
     s.seats[source].successfulPasses++
-    const success = [chaosSuccess ? 'CHAOS' : '', via ?? ''].filter(Boolean).join(' + ')
+    if (!s.seats[source].isBot) this.humanPassers.add(source)
+    const success = [chaosSuccess ? 'CHAOS' : '', dashSuccess ? 'DASH' : '', via ?? ''].filter(Boolean).join(' + ')
     this.emit(
       'PASS',
       alien.id,
       [source, target],
       1,
       `${s.seats[source].displayName}: ${success ? success + ' SUCCESS ' : ''}+1`,
-      via ?? (chaosSuccess ? 'CHAOS' : undefined)
+      via ?? (chaosSuccess ? 'CHAOS' : dashSuccess ? 'DASH' : undefined)
     )
     return true
   }
@@ -393,11 +459,84 @@ export class ChaseMatchEngine extends MatchEngine {
     if (!this.unlocked.get(seatId)?.includes(card.type)) return no('This card has not been unlocked.')
     if (s.now < seat.interventionReadyAt) return no('Wait a moment before activating another power.')
     const player = s.arena!.players[seatId]
-    if (card.type === 'CHAOS') {
-      const destination = chaosDestination(s.seed, this.chaosCasts, player, [
-        ...s.arena!.players.filter((other) => other.seatId !== seatId),
-        ...(s.arena!.shadows ?? [])
-      ])
+    const type = card.type === 'ENCORE' ? this.previousCard.get(seatId) : card.type
+    if (!type) {
+      card.state = 'SPENT'
+      seat.interventionReadyAt = s.now + 1.2
+      armFirstCard(seat.hand)
+      this.emit('CARD', targetId, [seatId], 0, 'ENCORE · NO PREVIOUS CARD', 'ENCORE')
+      return yes()
+    }
+    const players = s.arena!.players
+    const rivals = players.filter((p) => p.seatId !== seatId)
+    let points = 1
+    if (type === 'DASH') {
+      if ((player.rootedUntil ?? 0) > s.now) return no('Anchored.')
+      displace(player, player.yaw, 2)
+      const held = s.aliens.find((a) => a.holderSeatId === seatId)
+      if (held)
+        this.dashFollowups.set(seatId, { alienId: held.id, turn: held.turn, round: s.round, activatedAt: s.now })
+      card.state = 'SPENT'
+    } else if (type === 'SWAP') {
+      const target = [...rivals].sort(
+        (a, b) =>
+          Math.hypot(b.x - player.x, b.z - player.z) - Math.hypot(a.x - player.x, a.z - player.z) || a.seatId - b.seatId
+      )[0]
+      if (!target) return no('No target.')
+      const { x, z } = player
+      player.x = target.x
+      player.z = target.z
+      target.x = x
+      target.z = z
+      for (const p of [player, target]) {
+        p.camouflaged = false
+        p.teleportRevision = (p.teleportRevision ?? 0) + 1
+      }
+      this.throwTargets.clear()
+      card.state = 'SPENT'
+    } else if (type === 'CAMO') {
+      if (player.moving) return no('Stand still to camouflage.')
+      player.camouflaged = true
+      card.state = 'SPENT'
+    } else if (type === 'ANCHOR') {
+      const hit = traceShot(player, 41.6)
+      const duration = Math.max(0.001, Math.hypot(hit.x - player.x, hit.z - player.z) / 40)
+      s.arena!.anchors!.push({
+        id: card.id,
+        owner: seatId,
+        x: player.x,
+        z: player.z,
+        toX: hit.x,
+        toZ: hit.z,
+        at: s.now,
+        endsAt: s.now + duration
+      })
+
+      card.state = 'SPENT'
+    } else if (type === 'PULSE') {
+      const pulling = s.aliens.some((a) => a.holderSeatId === seatId)
+      let hit = false
+      for (const other of rivals) {
+        const dx = other.x - player.x,
+          dz = other.z - player.z,
+          d = Math.hypot(dx, dz)
+        if (d <= 1 && displace(other, Math.atan2(dx, dz) + (pulling ? Math.PI : 0), pulling ? Math.max(0, d - 0.3) : 1))
+          hit = true
+      }
+      if (hit) points++
+      card.state = 'SPENT'
+    } else if (type === 'DECOY_COIN') {
+      s.arena!.traps = s.arena!.traps!.filter((t) => t.owner !== seatId)
+      s.arena!.traps.push({ id: card.id, owner: seatId, x: player.x, z: player.z, endsAt: s.now + 5 })
+      card.state = 'SPENT'
+    } else if (type === 'CHAOS') {
+      const destination = chaosDestination(
+        s.seed,
+        this.chaosCasts,
+        player,
+        [...s.arena!.players.filter((other) => other.seatId !== seatId), ...(s.arena!.shadows ?? [])],
+        this.chaosOrigins.get(seatId)
+      )
       if (!destination) return no('No valid teleport destination is available.')
       const held = s.aliens.find((alien) => alien.holderSeatId === seatId)
       if (held)
@@ -408,6 +547,7 @@ export class ChaseMatchEngine extends MatchEngine {
           activatedAt: s.now
         })
       else this.chaosFollowups.delete(seatId)
+      this.chaosOrigins.set(seatId, { x: player.x, z: player.z })
       this.chaosCasts++
       player.x = destination.x
       player.z = destination.z
@@ -417,9 +557,9 @@ export class ChaseMatchEngine extends MatchEngine {
       card.state = 'SPENT'
       card.targetSeatId = undefined
       this.updateThrowTargets()
-    } else if (card.type === 'TURBO' || card.type === 'DUPLICATE') {
+    } else if (type === 'TURBO' || type === 'DUPLICATE') {
       return no('This power is a board pickup, not a deck card.')
-    } else if (card.type === 'FREEZE') {
+    } else if (type === 'FREEZE') {
       for (const other of s.arena!.players)
         if (other.seatId !== seatId) {
           if ((other.vaccinatedUntil ?? 0) > s.now) continue
@@ -429,23 +569,24 @@ export class ChaseMatchEngine extends MatchEngine {
           } else other.frozenUntil = Math.max(other.frozenUntil, s.now + CHASE_CONFIG.freezeSeconds)
         }
       card.state = 'SPENT'
-    } else if (card.type === 'SKIP' || card.type === 'INVISIBLE') {
-      if (card.type === 'SKIP') player.immuneUntil = s.now + CHASE_CONFIG.immunitySeconds
+    } else if (type === 'SKIP' || type === 'INVISIBLE') {
+      if (type === 'SKIP') player.immuneUntil = s.now + CHASE_CONFIG.immunitySeconds
       else player.invisibleUntil = s.now + CHASE_CONFIG.invisibleSeconds
       card.state = 'ACTIVE'
-    } else if (card.type === 'HIDDEN_WATCH') {
+    } else if (type === 'HIDDEN_WATCH') {
       const alien = s.aliens.find((candidate) => candidate.id === targetId)
       if (!alien) return no('That alien is no longer active.')
       const victim = s.seats[alien.holderSeatId]
       if (victim.hiddenUntil > s.now) return no('That astronaut already has a hidden timer.')
       victim.hiddenUntil = s.now + CHASE_CONFIG.hiddenWatchSeconds
       card.state = 'SPENT'
-    } else if (card.type === 'VACUNE') {
+    } else if (type === 'VACUNE') {
       player.vaccinatedUntil = s.fuseEndsAt
       player.frozenUntil = 0
       this.vacuneBonusPending.add(seatId)
       card.state = 'ACTIVE'
-    } else if (card.type === 'SHADOW') {
+    } else if (type === 'SHADOW') {
+      s.arena!.shadows = s.arena!.shadows!.filter((sh) => sh.owner !== seatId)
       s.arena!.shadows!.push({
         id: card.id,
         owner: seatId,
@@ -456,7 +597,7 @@ export class ChaseMatchEngine extends MatchEngine {
         endsAt: s.now + 5
       })
       card.state = 'SPENT'
-    } else if (card.type === 'SYMBIOSIS') {
+    } else if (type === 'SYMBIOSIS') {
       const alien = s.aliens.find((other) => other.holderSeatId === seatId)
       if (!alien || s.now < alien.readyAt) return no('Hold an arrived alien before using Symbiosis.')
       const targets = [
@@ -465,26 +606,38 @@ export class ChaseMatchEngine extends MatchEngine {
           .map((other) => ({ ...other, shadow: undefined as ShadowDecoy | undefined })),
         ...this.eligibleShadows(seatId).map((shadow) => ({ ...shadow, seatId: shadow.owner, shadow }))
       ]
-      const hit = forwardHit(player, targets)
-      const distance = hit ? Math.min(5, Math.hypot(hit.x - player.x, hit.z - player.z)) : 5
-      s.arena!.shots!.push({
-        id: card.id,
-        x: player.x,
-        z: player.z,
-        toX: player.x + Math.sin(player.yaw) * distance,
-        toZ: player.z + Math.cos(player.yaw) * distance,
-        at: s.now,
-        endsAt: s.now + 0.35
-      })
+      const wall = traceShot(player, 5)
+      const distance = Math.hypot(wall.x - player.x, wall.z - player.z)
+      const hit = distance > 0 ? forwardHit(player, targets, distance) : undefined
+      this.recordFlight(alien, hit?.x ?? wall.x, hit?.z ?? wall.z, hit?.shadow ? undefined : hit?.seatId)
       if (hit?.shadow) this.hitShadow(alien, hit.shadow)
       else if (hit) this.transfer(alien, hit.seatId, 'SYMBIOSIS')
       card.state = 'SPENT'
     }
     seat.interventionReadyAt = s.now + 1.2
-    seat.heat++
+    if (card.type === 'ENCORE') {
+      card.copiedFrom = type
+      card.type = type
+    }
+    if (!seat.isBot) {
+      const uses = this.matchUses.get(seatId) ?? {}
+      const played = card.copiedFrom ? 'ENCORE' : type
+      uses[played] = (uses[played] ?? 0) + 1
+      uses.ANY = (uses.ANY ?? 0) + 1
+      this.matchUses.set(seatId, uses)
+    }
+    this.previousCard.set(seatId, type)
+    seat.heat += points
     armFirstCard(seat.hand)
-    this.emit('CARD', targetId, [seatId], 1, `${seat.displayName}: ${CHASE_CARD_DETAILS[card.type].name} +1`, card.type)
-    if (card.type === 'FREEZE') this.awardVacuneSuccesses(seatId, 'FREEZE')
+    this.emit(
+      'CARD',
+      targetId,
+      [seatId],
+      points,
+      `${seat.displayName}: ${CHASE_CARD_DETAILS[type].name} +${points}`,
+      type
+    )
+    if (type === 'FREEZE') this.awardVacuneSuccesses(seatId, 'FREEZE')
     return yes()
   }
 
@@ -498,6 +651,7 @@ export class ChaseMatchEngine extends MatchEngine {
       if (fresh && input.aimYaw !== undefined) aimChasePlayer(player, input.x, input.aimYaw, seconds, s.now)
       else if (fresh && input.steering) steerChasePlayer(player, input.x, input.z, seconds, s.now)
       else moveChasePlayer(player, fresh ? input.x : 0, fresh ? input.z : 0, seconds, s.now)
+      if (player.moving) player.camouflaged = false
       for (const card of s.seats[player.seatId].hand)
         if (
           card.state === 'ACTIVE' &&
@@ -506,11 +660,72 @@ export class ChaseMatchEngine extends MatchEngine {
         )
           card.state = 'SPENT'
     }
+    for (const { seatId, from, to } of motions) {
+      if (s.seats[seatId].isBot || !to.moving) continue
+      this.humanDistance.set(seatId, (this.humanDistance.get(seatId) ?? 0) + Math.hypot(to.x - from.x, to.z - from.z))
+    }
+
+    s.arena!.anchors = s.arena!.anchors?.filter((a) => {
+      const position = (time: number) => {
+        const t = Math.max(0, Math.min(1, (time - a.at) / (a.endsAt - a.at)))
+        return { x: a.x + (a.toX - a.x) * t, z: a.z + (a.toZ - a.z) * t }
+      }
+      const from = position(s.now - seconds),
+        to = position(s.now)
+      const fraction = Math.min(1, Math.max(0, (a.endsAt - (s.now - seconds)) / seconds))
+      let hit: SeatId | undefined,
+        first = Infinity
+      for (const m of motions) {
+        if (m.seatId === a.owner) continue
+        const contact = coinContactTime(
+          { x: 0, z: 0 },
+          {
+            seatId: m.seatId,
+            from: { x: m.from.x - from.x, z: m.from.z - from.z },
+            to: {
+              x: m.from.x + (m.to.x - m.from.x) * fraction - to.x,
+              z: m.from.z + (m.to.z - m.from.z) * fraction - to.z
+            }
+          },
+          0.4
+        )
+        if (contact !== null && contact < first) {
+          first = contact
+          hit = m.seatId
+        }
+      }
+      if (hit === undefined) return a.endsAt > s.now
+      players[hit].rootedUntil = s.now + 4
+      players[hit].moving = false
+      s.seats[a.owner].heat++
+      this.emit('REACTION_RESOLVED', 'ORIGINAL', [a.owner], 1, 'ANCHOR +1', 'ANCHOR')
+      return false
+    })
+    s.arena!.traps = s.arena!.traps?.filter((t) => {
+      if (t.endsAt <= s.now) return false
+      const claim = resolveCoinContacts(
+        [t],
+        motions.filter((m) => m.seatId !== t.owner)
+      ).claims[0]
+      if (!claim) return true
+      players[claim.seatId].slowedUntil = s.now + 1
+      s.seats[t.owner].heat++
+      this.emit('REACTION_RESOLVED', 'ORIGINAL', [t.owner], 1, 'DECOY COIN +1', 'DECOY_COIN')
+      return false
+    })
     const pickups = resolveCoinContacts(s.arena!.coins ?? [], motions)
     s.arena!.coins = pickups.remaining
     for (const claim of pickups.claims) {
       s.seats[claim.seatId].heat++
       this.emit('COIN', 'ORIGINAL', [claim.seatId], 1, `${s.seats[claim.seatId].displayName}: +1`)
+    }
+    if (pickups.claims.length && !pickups.remaining.length) {
+      s.arena!.coins = createRoundCoins(
+        s.seed,
+        s.round,
+        [...s.arena!.players, ...(s.arena!.powers ?? [])],
+        ++this.coinBatch
+      )
     }
     // Merely touching never transfers an alien. Teleportation is not a transfer either.
     for (const shadow of s.arena!.shadows ?? []) moveShadow(shadow, s.seed, seconds, s.now)
@@ -562,6 +777,7 @@ export class ChaseMatchEngine extends MatchEngine {
       held = s.aliens.find((alien) => alien.holderSeatId === seat.id)
       const vaccinated = (self.vaccinatedUntil ?? 0) > s.now
       const visible = players
+        .filter((p) => !p.camouflaged)
         .filter((other) => other.seatId !== seat.id && (vaccinated || other.invisibleUntil <= s.now))
         .filter((other) => !held || this.eligibleTarget(held, other.seatId))
         .map((other) => (vaccinated ? { ...other, invisibleUntil: 0 } : other))
@@ -589,7 +805,12 @@ export class ChaseMatchEngine extends MatchEngine {
           plan.heading = Math.atan2(decoy.x - self.x, decoy.z - self.z)
       }
       this.botPlans.set(seat.id, plan)
-      this.aimInput(seat.id, 1, plan.heading, (this.inputs.get(seat.id)?.sequence ?? -1) + 1)
+      this.aimInput(
+        seat.id,
+        self.camouflaged || queuedCards(seat.hand)[0]?.type === 'CAMO' ? 0 : 1,
+        plan.heading,
+        (this.inputs.get(seat.id)?.sequence ?? -1) + 1
+      )
       const nearestThreat = visible
         .filter((other) => holders.includes(other.seatId))
         .sort(
@@ -602,24 +823,27 @@ export class ChaseMatchEngine extends MatchEngine {
       const card = seat.hand.find(
         (candidate) =>
           (candidate.state === 'AVAILABLE' || candidate.state === 'ARMED') &&
-          (candidate.type === 'FREEZE'
-            ? !!held && !!prey && Math.hypot(prey.x - self.x, prey.z - self.z) < 6 && prey.frozenUntil <= s.now
-            : candidate.type === 'SKIP' || candidate.type === 'INVISIBLE'
-              ? !held && danger
-              : candidate.type === 'TURBO'
-                ? !!held || danger
-                : candidate.type === 'CHAOS'
-                  ? danger || (!!held && s.fuseEndsAt - s.now < 8)
-                  : candidate.type === 'DUPLICATE'
-                    ? !s.echoUsedThisRound && s.fuseEndsAt - s.now > 6
-                    : candidate.type === 'SHADOW'
-                      ? !held && danger
-                      : candidate.type === 'VACUNE'
-                        ? s.now - s.roundStartedAt < 6 || danger
-                        : candidate.type === 'SYMBIOSIS'
-                          ? !!held && !!prey && Math.hypot(prey.x - self.x, prey.z - self.z) <= 5
-                          : candidate.type === 'HIDDEN_WATCH' &&
-                            s.aliens.some((alien) => alien.holderSeatId !== seat.id))
+          (['DASH', 'PULSE', 'SWAP', 'ANCHOR', 'DECOY_COIN', 'ENCORE', 'CAMO'].includes(candidate.type)
+            ? !self.camouflaged &&
+              (candidate.type !== 'PULSE' || visible.some((o) => Math.hypot(o.x - self.x, o.z - self.z) <= 1))
+            : candidate.type === 'FREEZE'
+              ? !!held && !!prey && Math.hypot(prey.x - self.x, prey.z - self.z) < 6 && prey.frozenUntil <= s.now
+              : candidate.type === 'SKIP' || candidate.type === 'INVISIBLE'
+                ? !held && danger
+                : candidate.type === 'TURBO'
+                  ? !!held || danger
+                  : candidate.type === 'CHAOS'
+                    ? danger || (!!held && seat.hiddenUntil <= s.now && s.fuseEndsAt - s.now < 8)
+                    : candidate.type === 'DUPLICATE'
+                      ? !s.echoUsedThisRound && (seat.hiddenUntil > s.now || s.fuseEndsAt - s.now > 6)
+                      : candidate.type === 'SHADOW'
+                        ? !held && danger
+                        : candidate.type === 'VACUNE'
+                          ? s.now - s.roundStartedAt < 6 || danger
+                          : candidate.type === 'SYMBIOSIS'
+                            ? !!held && !!prey && Math.hypot(prey.x - self.x, prey.z - self.z) <= 5
+                            : candidate.type === 'HIDDEN_WATCH' &&
+                              s.aliens.some((alien) => alien.holderSeatId !== seat.id))
       )
       if (!card) continue
       const affectedAlien = s.aliens.find((alien) => alien.holderSeatId !== seat.id)?.id ?? 'ORIGINAL'
@@ -633,16 +857,21 @@ export class ChaseMatchEngine extends MatchEngine {
 
   protected takeover() {
     if (this.state.phase !== 'HOLDING') return
+    this.state.arena!.traps = []
+    this.state.arena!.anchors = []
     this.state.arena!.coins = []
     this.state.arena!.powers = []
     this.state.arena!.shadows = []
     this.state.arena!.shots = []
     this.chaosFollowups.clear()
+    this.dashFollowups.clear()
     this.vacuneBonusPending.clear()
     this.returnProtection.clear()
     this.throwTargets.clear()
     for (const player of this.state.arena!.players) {
       player.moving = false
+      player.camouflaged = false
+      player.rootedUntil = player.slowedUntil = 0
       player.invisibleUntil = player.frozenUntil = player.immuneUntil = 0
       player.turboUntil = 0
       player.vaccinatedUntil = 0
@@ -682,7 +911,17 @@ export class ChaseMatchEngine extends MatchEngine {
         .arena!.powers?.filter((power) => power.opensAt <= this.state.now)
         .map((power) => ({ ...power })),
       shadows: this.state.arena!.shadows?.map((shadow) => ({ ...shadow })),
-      shots: this.state.arena!.shots?.map((shot) => ({ ...shot })),
+      shots: this.state
+        .arena!.shots?.filter((shot) =>
+          [shot.source, shot.target].every(
+            (seat) =>
+              seat === undefined ||
+              seat === localSeatId ||
+              reveals ||
+              this.state.arena!.players[seat].invisibleUntil <= this.state.now
+          )
+        )
+        .map((shot) => ({ ...shot })),
       motion: [...this.inputs.entries()]
         .filter(
           ([seatId, input]) =>
@@ -720,6 +959,15 @@ export class ChaseMatchEngine extends MatchEngine {
         x: !reveals && player.invisibleUntil > this.state.now && player.seatId !== localSeatId ? 0 : player.x,
         z: !reveals && player.invisibleUntil > this.state.now && player.seatId !== localSeatId ? 0 : player.z
       }))
+    }
+    if (localSeatId !== null) {
+      result.localHand = result.localHand.map((c) => ({ ...c }))
+      let previous = this.previousCard.get(localSeatId)
+      for (const card of result.localHand) {
+        if (card.state !== 'ARMED' && card.state !== 'AVAILABLE') continue
+        if (card.type === 'ENCORE') card.copiedFrom = previous
+        else if (isChaseCard(card.type)) previous = card.type
+      }
     }
     return result
   }

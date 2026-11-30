@@ -3,8 +3,7 @@ import { playUiSound } from '../../presentation/audioDirector'
 
 import type { UiCardView } from '../state/uiState'
 import { getControlMotion, pressControl, setControlHovered } from '../state/interactionState'
-import { SciFiSurface } from './SciFiSurface'
-import { CardHologram, CardSurface } from './CardSurface'
+import { CardIcon, cardColors, CardSurface } from './CardSurface'
 import { UI_COLORS, UI_SPACING, UI_TYPE } from '../theme/tokens'
 
 interface CardTileProps {
@@ -19,6 +18,7 @@ interface CardTileProps {
   actionLabel?: string
   wrapTitle?: boolean
   horizontal?: boolean
+  locked?: boolean
   portrait?: boolean
   selected?: boolean
   density?: number
@@ -56,6 +56,7 @@ export function CardTile({
   actionLabel,
   wrapTitle = false,
   horizontal = false,
+  locked = false,
   portrait = false,
   selected = false,
   density = 1,
@@ -64,11 +65,7 @@ export function CardTile({
 }: CardTileProps) {
   const tone =
     card.tier && card.state !== 'SPENT'
-      ? card.tier === 'GENERAL'
-        ? UI_COLORS.alien
-        : card.tier === 'EPIC'
-          ? UI_COLORS.danger
-          : UI_COLORS.violet
+      ? cardColors[card.tier]
       : card.state === 'AVAILABLE' || card.state === 'ARMED'
         ? card.category === 'INTERVENTION'
           ? UI_COLORS.violet
@@ -89,7 +86,8 @@ export function CardTile({
         uiTransform={{
           width,
           height,
-          padding: 12 * density,
+          padding: 3 * density,
+          justifyContent: 'center',
           flexDirection: 'column',
           flexShrink: 0,
           alignItems: 'center',
@@ -115,41 +113,28 @@ export function CardTile({
         onMouseLeave={disabled ? undefined : () => setControlHovered(controlId, false)}
       >
         <CardSurface tone={tone} hover={motion.hover} selected={selected} />
-        <Label
-          value={card.tier ?? 'POWER'}
-          fontSize={11 * density}
-          color={tone}
-          uiTransform={{ width: '100%', height: 18 * density, flexShrink: 0, pointerFilter: 'none' }}
-        />
+        <UiEntity uiTransform={{ opacity: locked ? 0.45 : 1, pointerFilter: 'none' }}>
+          <CardIcon icon={card.icon} size={width * 0.8} />
+        </UiEntity>
+        {locked && (
+          <Label
+            value="LOCKED"
+            fontSize={10 * density}
+            color={UI_COLORS.textMuted}
+            uiTransform={{
+              positionType: 'absolute',
+              position: { top: 4 * density },
+              width: '100%',
+              pointerFilter: 'none'
+            }}
+          />
+        )}
         <Label
           value={`<b>${displayName}</b>`}
-          fontSize={17 * density}
+          fontSize={15 * density}
           color={UI_COLORS.white}
-          uiTransform={{ width: '100%', height: 42 * density, flexShrink: 0, pointerFilter: 'none' }}
-        />
-        <UiEntity
-          uiTransform={{
-            width: '100%',
-            flexGrow: 1,
-            minHeight: 0,
-            justifyContent: 'center',
-            alignItems: 'center',
-            pointerFilter: 'none'
-          }}
-        >
-          <CardHologram
-            icon={card.icon}
-            tone={tone}
-            size={(height / density < 220 ? 60 : 76) * density}
-            hover={motion.hover}
-            density={density}
-          />
-        </UiEntity>
-        <Label
-          value={actionLabel ?? (selected ? 'SELECTED' : 'VIEW CARD')}
-          fontSize={12 * density}
-          color={selected ? UI_COLORS.white : tone}
-          uiTransform={{ width: '100%', height: 38 * density, flexShrink: 0, pointerFilter: 'none' }}
+          textAlign="middle-center"
+          uiTransform={{ width: '98%', height: 38 * density, pointerFilter: 'none' }}
         />
       </UiEntity>
     )
@@ -185,7 +170,7 @@ export function CardTile({
         }
         onMouseLeave={disabled ? undefined : () => setControlHovered(controlId, false)}
       >
-        <SciFiSurface tone={visuallyDisabled ? UI_COLORS.disabled : tone} hover={motion.hover} press={motion.press} />
+        <CardSurface tone={visuallyDisabled ? UI_COLORS.disabled : tone} hover={motion.hover} />
         <UiEntity
           uiTransform={{ width: 44, height: 44, flexShrink: 0, margin: { left: 4, right: 12 }, pointerFilter: 'none' }}
           uiBackground={{

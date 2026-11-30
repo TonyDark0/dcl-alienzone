@@ -11,9 +11,7 @@ function start() {
   const g = new ChaseMatchEngine(42, 'epic-scoring', DECK_CARD_TYPES)
   g.join('human', 'PLAYER')
   g.ready()
-  g.advance(
-    GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + CHASE_CONFIG.deckSetupSeconds
-  )
+  g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds)
   for (const s of g.state.seats) {
     s.isBot = false
     s.hand = []

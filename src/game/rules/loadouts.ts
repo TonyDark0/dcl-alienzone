@@ -10,6 +10,13 @@ export const DECK_CARD_TYPES = [
   'CHAOS',
   'SHADOW',
   'SYMBIOSIS',
+  'DASH',
+  'ENCORE',
+  'DECOY_COIN',
+  'ANCHOR',
+  'PULSE',
+  'SWAP',
+  'CAMO',
   'VACUNE'
 ] as const
 export type DeckCardType = (typeof DECK_CARD_TYPES)[number]
@@ -37,7 +44,7 @@ export function validateLoadout(
   return true
 }
 export function defaultLoadout(): MatchLoadout {
-  return Array.from({ length: 3 }, () => [...STARTER_CARDS]) as MatchLoadout
+  return Array.from({ length: 3 }, () => STARTER_CARDS.slice(0, 3)) as MatchLoadout
 }
 export function botLoadout(seed: number, seat: number, unlocked: readonly ChaseCardType[]): MatchLoadout {
   let random = (seed ^ Math.imul(seat + 1, 104729)) >>> 0

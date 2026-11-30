@@ -42,14 +42,14 @@ describe('continuous snapshot presentation', () => {
   })
   it('does not visibly brake every 100ms at 30, 60 or 120 fps', () => {
     for (const fps of [30, 60, 120]) {
-      let snapshot = player(),
+      let snapshot = { ...player(), x: 8 },
         pose = { x: snapshot.x, z: snapshot.z, yaw: 0 },
         snapshotNow = 0
       const speeds: number[] = []
       for (let frame = 1; frame <= fps; frame++) {
         const now = frame / fps
         if (frame % (fps / 10) === 0) {
-          snapshot = { ...player(), z: 12 + CHASE_CONFIG.speed * now }
+          snapshot = { ...player(), x: 8, z: 12 + CHASE_CONFIG.speed * now }
           snapshotNow = now
         }
         const projected = projectChasePlayer(snapshot, motion, snapshotNow, now - snapshotNow)

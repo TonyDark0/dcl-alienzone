@@ -1,3 +1,4 @@
+import { clearOfProps } from '../src/game/rules/shipGeometry'
 import { describe, expect, it } from 'vitest'
 import { ChaseMatchEngine } from '../src/game/runtime/chaseMatchEngine'
 import { CHASE_CONFIG } from '../src/game/rules/chase'
@@ -15,7 +16,6 @@ function setup() {
 }
 function running() {
   const game = setup()
-  game.advance(5)
   for (const seat of game.state.seats) seat.isBot = false
   for (const player of game.state.arena!.players) {
     player.x = 23.5
@@ -31,23 +31,12 @@ function running() {
   return game
 }
 describe('single ordered deck', () => {
-  it('offers exactly five setup seconds without a live alien, input or activation', () => {
+  it('starts the first live round immediately after the suit reveal with the selected deck', () => {
     const g = setup()
-    expect(g.state.phase).toBe('DECK_SETUP')
-    expect(g.snapshot(0).countdownRemainingSeconds).toBeCloseTo(5)
-    expect(g.state.aliens).toHaveLength(0)
-    expect(g.state.round).toBe(0)
-    const queue = queuedCards(g.state.seats[0].hand),
-      reversed = queue.map((c) => c.id).reverse()
-    expect(queue).toHaveLength(3)
-    expect(g.orderDeck(0, reversed).accepted).toBe(true)
-    expect(g.activate(0, reversed[0], 'ORIGINAL').accepted).toBe(false)
-    expect(g.aimInput(0, 1, 0, 1).accepted).toBe(false)
-    g.advance(4.99)
-    expect(g.state.phase).toBe('DECK_SETUP')
-    g.advance(0.02)
     expect(g.state.phase).toBe('HOLDING')
-    expect(queuedCards(g.state.seats[0].hand).map((c) => c.id)).toEqual(reversed)
+    expect(g.state.round).toBe(1)
+    expect(g.state.aliens).toHaveLength(1)
+    expect(queuedCards(g.state.seats[0].hand)).toHaveLength(3)
     expect(g.state.fuseEndsAt - g.state.roundStartedAt).toBe(28)
   })
   it('uses default order without input and advances one slot after each accepted activation', () => {
@@ -112,19 +101,22 @@ describe('manual nearby throws', () => {
     expect(g.state.aliens.map((a) => a.holderSeatId)).toEqual([2, 1])
     expect(new Set(g.state.aliens.map((a) => a.holderSeatId)).size).toBe(2)
   })
-  it('clamps WASD/joystick speed and limits movement to the revised 30 by 15m arena', () => {
+  it('clamps WASD/joystick speed and limits movement to the revised authored ship arena', () => {
     const g = running(),
       p = g.state.arena!.players[0],
       start = p.x
-    expect(CHASE_CONFIG.maxX - CHASE_CONFIG.minX).toBe(30)
-    expect(CHASE_CONFIG.maxZ - CHASE_CONFIG.minZ).toBe(15)
+    p.z = 10
+    expect(CHASE_CONFIG.maxX - CHASE_CONFIG.minX).toBeCloseTo(30.8)
+    expect(CHASE_CONFIG.maxZ - CHASE_CONFIG.minZ).toBeCloseTo(16.76)
     expect(g.aimInput(0, 10000, Math.PI / 2, 1).accepted).toBe(true)
     g.advance(0.1)
     expect(p.x - start).toBeCloseTo(0.32)
     expect(g.aimInput(0, 1, NaN, 2).accepted).toBe(false)
-    p.x = CHASE_CONFIG.maxX - 0.01
+    p.x = CHASE_CONFIG.maxX - 0.25
     g.advance(0.1)
-    expect(p.x).toBe(CHASE_CONFIG.maxX)
+    expect(clearOfProps(p.x, p.z)).toBe(true)
+    expect(p.x).toBeLessThan(CHASE_CONFIG.maxX)
+    expect(clearOfProps(CHASE_CONFIG.maxX, p.z)).toBe(false)
   })
 })
 describe('archived cursor projection and mobile global framing', () => {
@@ -134,7 +126,7 @@ describe('archived cursor projection and mobile global framing', () => {
     expect(cursorAimYaw({ x: 16, z: 16 }, { x: 16, y: 10, z: 16 }, { x: 0, y: 0, z: 1 })).toBeNull()
     expect(cursorAimYaw({ x: 16, z: 16 }, { x: 16, y: 10, z: 16 }, { x: 0, y: -1, z: 0 })).toBeNull()
   })
-  it('centers on the authored room and fits all 30 by 15m corners at 60 degrees on desktop and mobile', () => {
+  it('centers on the authored room and fits all authored ship corners at 60 degrees on desktop and mobile', () => {
     for (const aspect of [16 / 9, 20 / 9, 4 / 3, 9 / 16]) {
       const pose = globalDronePose(aspect),
         p = pose.position

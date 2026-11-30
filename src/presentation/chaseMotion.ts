@@ -24,7 +24,14 @@ export function projectChasePlayer(
   let now = snapshotNow
   while (now < end - 1e-8) {
     // Split at speed-effect boundaries so forecast and animation recover together.
-    const boundaries = [end, now + 1 / 60, player.frozenUntil, player.turboUntil].filter((at) => at > now + 1e-8)
+    const boundaries = [
+      end,
+      now + 1 / 60,
+      player.frozenUntil,
+      player.turboUntil,
+      player.rootedUntil ?? 0,
+      player.slowedUntil ?? 0
+    ].filter((at) => at > now + 1e-8)
     const next = Math.min(...boundaries)
     // Sample inside the interval: floating-point values just below an expiry
     // must not apply the old speed for an entire extra forecast step.

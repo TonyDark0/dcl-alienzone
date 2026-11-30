@@ -4,16 +4,14 @@ import { GAME_CONFIG } from '../src/config/gameConfig'
 import { ChaseMatchEngine } from '../src/game/runtime/chaseMatchEngine'
 import { CHASE_CONFIG } from '../src/game/rules/chase'
 import { DECK_CARD_TYPES } from '../src/game/rules/loadouts'
-import { chaosDestination } from '../src/game/rules/roundPowers'
+import { CHAOS_MIN_DISTANCE, CHAOS_RECENT_DISTANCE, chaosDestination } from '../src/game/rules/roundPowers'
 import { projectChasePlayer, smoothChasePose } from '../src/presentation/chaseMotion'
 
 function game() {
   const g = new ChaseMatchEngine(42, 'teleport-test', DECK_CARD_TYPES)
   g.join('human', 'PLAYER')
   g.ready()
-  g.advance(
-    GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds + CHASE_CONFIG.deckSetupSeconds
-  )
+  g.advance(GAME_CONFIG.roomEntryCountdownSeconds + GAME_CONFIG.crewSeatingSequenceSeconds)
   for (const seat of g.state.seats) {
     seat.isBot = false
     seat.hand = []
@@ -51,11 +49,17 @@ describe('authoritative random teleport Chaos', () => {
       expect(p.z).toBeGreaterThanOrEqual(CHASE_CONFIG.minZ + 0.45)
       expect(p.z).toBeLessThanOrEqual(CHASE_CONFIG.maxZ - 0.45)
       expect(Math.hypot(p.x - 16, p.z - 16)).toBeGreaterThanOrEqual(4)
-      expect(Math.hypot(p.x - origin.x, p.z - origin.z)).toBeGreaterThanOrEqual(2)
+      expect(Math.hypot(p.x - origin.x, p.z - origin.z)).toBeGreaterThanOrEqual(CHAOS_MIN_DISTANCE)
       expect(bodies.every((body) => Math.hypot(p.x - body.x, p.z - body.z) >= 0.75)).toBe(true)
       quadrants.add(`${p.x > 16}:${p.z > 16}`)
     }
     expect(quadrants.size).toBe(4)
+  })
+  it('rejects a landing near the previous takeoff point', () => {
+    const origin = { x: 16, z: 16 }
+    const previous = chaosDestination(42, 1, origin, [])!
+    const next = chaosDestination(42, 1, origin, [], previous)!
+    expect(Math.hypot(next.x - previous.x, next.z - previous.z)).toBeGreaterThanOrEqual(CHAOS_RECENT_DISTANCE)
   })
   it('does not reject an otherwise valid destination merely because it is within enemy throw range', () => {
     const origin = { x: 10, z: 10 }

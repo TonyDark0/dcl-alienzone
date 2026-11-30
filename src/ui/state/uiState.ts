@@ -1,3 +1,4 @@
+import type { ProgressionProfile } from '../../game/rules/progression'
 import type { AlienId, CardCategory, CardState, CardType, Direction, MatchPhase, SeatId } from '../../game/model/types'
 import type { ContainmentChallenge } from '../../game/rules/containment'
 import type { ChaseArenaState } from '../../game/rules/chase'
@@ -69,6 +70,7 @@ export interface UiLeaderboardEntry {
 }
 
 export interface AlienzoneUiState {
+  progress?: { profile: ProgressionProfile; week: number; rank: number; weekly: { name: string; score: number }[] }
   arena: ChaseArenaState | null
   matchId: string
   phase: MatchPhase

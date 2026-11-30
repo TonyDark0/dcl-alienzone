@@ -2,7 +2,7 @@ import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
 import { isMobile } from '@dcl/sdk/platform'
 
-import { requestLeaderboard, requestReady } from '../../client/gameClient'
+import { consumePrepareCards, requestLeaderboard, requestReady } from '../../client/gameClient'
 import { CHASE_CARD_TYPES, CHASE_CARD_DETAILS } from '../../game/rules/chaseCards'
 import { ActionButton } from '../components/ActionButton'
 import { LeaderboardPanel } from '../components/LeaderboardPanel'
@@ -10,31 +10,71 @@ import { Panel } from '../components/Panel'
 import { getUiState } from '../state/uiState'
 import { UI_COLORS, UI_SPACING, UI_TYPE } from '../theme/tokens'
 import { createMenuMotion, stepMenuMotion, type MenuMotionState } from '../state/uiMotion'
-import { SciFiSurface } from '../components/SciFiSurface'
+import { CardSurface, CardIcon, cardColors } from '../components/CardSurface'
+import { ProgressPanel, openProgress } from '../components/ProgressPanel'
 import { MatchLoadoutEditor } from '../components/MatchLoadoutEditor'
 import { PageNavigation } from '../components/PageNavigation'
 import { pageWindow } from '../state/pagination'
+import { StoryIntro } from '../components/StoryIntro'
 import { ObjectiveInstructions } from '../components/ObjectiveInstructions'
 import { OBJECTIVE_PAGES } from '../state/tutorial'
 
-type LobbyPage = 'HOME' | 'INSTRUCTIONS' | 'LEADERBOARD' | 'LOADOUT'
+type LobbyPage = 'INTRO' | 'HOME' | 'INSTRUCTIONS' | 'LEADERBOARD' | 'LOADOUT' | 'PROGRESS'
 
-let lobbyPage: LobbyPage = 'HOME'
+let lobbyPage: LobbyPage = 'INTRO'
+
+let splashStart: number | undefined
+let storyPage = 0
 let lobbyMotion: MenuMotionState | null = null
 
 const SCORE_ROWS = [
-  ['SUCCESSFUL NEARBY THROW', '+1'],
-  ['FIRST TO TOUCH A COIN', '+1'],
-  ['ACTIVATE A CARD / COLLECT A POWER', '+1'],
-  ['SHADOW / VACUNE SUCCESS (ONCE)', '+1'],
-  ['NEVER HELD EITHER ALIEN IN A ROUND', '+1'],
-  ['CONTAINMENT: HIT AT LEAST 3 OF 5', '+1']
+  ['Pass the alien', '+1'],
+  ['Collect a coin', '+1'],
+  ['Use a power', '+1'],
+  ['Trigger an Epic success', '+1'],
+  ['Avoid both aliens all round', '+1'],
+  ['Hit 3 containment targets', '+1']
 ] as const
 
+const guide: Record<(typeof CHASE_CARD_TYPES)[number], string> = {
+  FREEZE: 'Slow the crew for 2 seconds.',
+  SKIP: 'Block incoming passes for 3 seconds.',
+  INVISIBLE: 'Hide for 10 seconds. You can still catch the alien.',
+  HIDDEN_WATCH: 'Hide a holder’s timer for 6 seconds.',
+  CHAOS: 'Teleport to a random spot with your alien.',
+  DASH: 'Surge up to 2 metres forward.',
+  SHADOW: 'Send a decoy to catch a throw.',
+  VACUNE: 'Resist Freeze and Echo. See hidden rivals.',
+  SYMBIOSIS: 'Fire your alien straight ahead, up to 5 metres.',
+  ENCORE: 'Repeat your last card this round. Play it after another card.',
+  DECOY_COIN: 'Drop a fake coin that slows a rival.',
+  PULSE: 'Push nearby rivals away. Carry the alien to pull them in.',
+  ANCHOR: 'Fire a cube to pin a rival for 4 seconds.',
+  SWAP: 'Trade places with the farthest astronaut.',
+  CAMO: 'Stand still to disguise yourself as cargo.',
+  TURBO: 'Double your speed for the round.',
+  DUPLICATE: 'Release a second alien that can be passed for points.'
+}
 const CARD_ROWS = CHASE_CARD_TYPES.map((type) => {
   const card = CHASE_CARD_DETAILS[type]
-  return [card.icon, card.name, card.description, card.rarity] as const
+  return [card.icon, card.name, guide[type], card.rarity] as const
 })
+
+function GameLogo({ compact }: { compact: boolean }) {
+  return (
+    <UiEntity
+      uiTransform={{ width: compact ? 430 : 510, height: compact ? 215 : 255, maxWidth: '100%', flexShrink: 0 }}
+      uiBackground={{
+        texture: {
+          src: 'assets/Images/ui/branding/az_logo_alienzone_riftling_v003.png',
+          filterMode: 'bi-linear',
+          wrapMode: 'clamp'
+        },
+        textureMode: 'stretch'
+      }}
+    />
+  )
+}
 
 function ClosedLobbyPrompt({ compact }: { compact: boolean }) {
   return (
@@ -83,24 +123,7 @@ function LobbyHome({ compact }: { compact: boolean }) {
         justifyContent: 'center'
       }}
     >
-      <UiEntity
-        uiTransform={{ width: compact ? 520 : 620, height: compact ? 176 : 210, maxWidth: '100%', flexShrink: 0 }}
-        uiBackground={{
-          texture: {
-            src: 'assets/Images/ui/branding/az_logo_alienzone_arcade_v002.png',
-            filterMode: 'bi-linear',
-            wrapMode: 'clamp'
-          },
-          textureMode: 'stretch'
-        }}
-      />
-      <Label
-        value="A baby alien escaped inside the ship, pass it before it takes control."
-        fontSize={compact ? 14 : 18}
-        color={UI_COLORS.textMuted}
-        textAlign="middle-center"
-        uiTransform={{ width: '92%', height: compact ? 56 : 66, flexShrink: 0, margin: { top: 8, bottom: 20 } }}
-      />
+      <GameLogo compact={compact} />
       <UiEntity uiTransform={{ width: '100%', height: 80, flexShrink: 0, justifyContent: 'center' }}>
         <ActionButton
           label="PLAY NEW MATCH"
@@ -137,6 +160,28 @@ function LobbyHome({ compact }: { compact: boolean }) {
           }}
         />
       </UiEntity>
+      <UiEntity uiTransform={{ width: '94%', height: 66, justifyContent: 'space-between' }}>
+        <ActionButton
+          label="PROGRESS"
+          width="48%"
+          tone="secondary"
+          interactionId="lobby-progress"
+          onPress={() => {
+            openProgress()
+            lobbyPage = 'PROGRESS'
+          }}
+        />
+        <ActionButton
+          label="STORY"
+          width="48%"
+          tone="secondary"
+          interactionId="lobby-story"
+          onPress={() => {
+            storyPage = 0
+            lobbyPage = 'INTRO'
+          }}
+        />
+      </UiEntity>
     </Panel>
   )
 }
@@ -145,28 +190,6 @@ type InstructionPage = 'OBJECTIVE' | 'SCORING' | 'CARDS'
 let instructionPage: InstructionPage = 'OBJECTIVE'
 let instructionSubpage = 0
 
-function HelpText({
-  value,
-  height,
-  compact,
-  accent = false
-}: {
-  value: string
-  height: number
-  compact: boolean
-  accent?: boolean
-}) {
-  return (
-    <Label
-      value={value}
-      fontSize={compact ? 14 : 17}
-      color={accent ? UI_COLORS.alien : UI_COLORS.textMuted}
-      textAlign="top-left"
-      uiTransform={{ width: '100%', height, flexShrink: 0, margin: { bottom: 10 } }}
-    />
-  )
-}
-
 export function Instructions({ compact: requestedCompact }: { compact: boolean }) {
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
   const width = canvas?.width ?? 1920,
@@ -174,22 +197,22 @@ export function Instructions({ compact: requestedCompact }: { compact: boolean }
   const narrow = width / Math.max(1, height) < 1.25
   const compact = requestedCompact || narrow
   const scale = Math.max(0.01, Math.min(width / (isMobile() ? 1600 : 1920), height / (isMobile() ? 720 : 1080)))
-  const density = narrow && instructionPage === 'OBJECTIVE' ? Math.max(1, 1 / scale) : 1
+  const density = narrow ? Math.max(1, 1 / scale) : 1
   const u = (value: number) => value * density
   const pages = pageWindow(
     instructionPage === 'CARDS'
       ? CARD_ROWS.map((_, index) => index)
       : instructionPage === 'SCORING'
-        ? [0, 1]
+        ? [0]
         : [...OBJECTIVE_PAGES],
     instructionSubpage,
     instructionPage === 'CARDS' ? 2 : 1
   )
   return (
     <Panel
-      variant="accent"
+      variant="workshopBase"
       uiTransform={{
-        width: narrow && instructionPage === 'OBJECTIVE' ? '96%' : '86%',
+        width: narrow ? '96%' : '86%',
         maxWidth: u(1040),
         height: compact ? '94%' : '86%',
         maxHeight: u(820),
@@ -204,13 +227,6 @@ export function Instructions({ compact: requestedCompact }: { compact: boolean }
           color={UI_COLORS.white}
           textAlign="middle-center"
           uiTransform={{ width: '100%', height: u(compact ? 36 : 48), flexShrink: 0 }}
-        />
-        <Label
-          value="RUN. TAG. OUTSMART THE CREW."
-          fontSize={u(compact ? 12 : 14)}
-          color={UI_COLORS.textMuted}
-          textAlign="middle-center"
-          uiTransform={{ width: '100%', height: u(24), flexShrink: 0 }}
         />
       </UiEntity>
       <UiEntity
@@ -244,137 +260,74 @@ export function Instructions({ compact: requestedCompact }: { compact: boolean }
             density={density}
           />
         ) : instructionPage === 'SCORING' ? (
-          <UiEntity uiTransform={{ width: '100%', flexDirection: 'column' }}>
-            {pages.page === 0 ? (
-              <UiEntity uiTransform={{ width: '100%', flexDirection: 'column' }}>
-                <HelpText
-                  compact={compact}
-                  height={compact ? 70 : 76}
-                  value="Accepted throws, coins and power activations give +1. Epics give a second point on success: Shadow/Vacune have one bonus; Chaos/Symbiosis reuse the throw point, never a third. Rejected inputs, ordering and holding give nothing."
-                />
-                {SCORE_ROWS.map(([time, heat]) => (
-                  <UiEntity
-                    uiTransform={{
-                      width: '100%',
-                      height: compact ? 36 : 44,
-                      flexShrink: 0,
-                      padding: { left: 16, right: 16 },
-                      margin: { bottom: 6 },
-                      flexDirection: 'row',
-                      alignItems: 'center'
-                    }}
-                    uiBackground={{ color: UI_COLORS.space800 }}
-                  >
-                    <Label
-                      value={time}
-                      fontSize={compact ? 14 : 17}
-                      color={UI_COLORS.white}
-                      uiTransform={{ width: '86%', height: '100%' }}
-                      textAlign="middle-left"
-                    />
-                    <Label
-                      value={heat}
-                      fontSize={compact ? 16 : 20}
-                      color={UI_COLORS.alien}
-                      uiTransform={{ width: '14%', height: '100%' }}
-                      textAlign="middle-right"
-                    />
-                  </UiEntity>
-                ))}
-              </UiEntity>
-            ) : (
-              <UiEntity uiTransform={{ width: '100%', flexDirection: 'column' }}>
-                <HelpText
-                  compact={compact}
-                  height={compact ? 40 : 50}
-                  value="A new holder has a 1-second arrival grace. You cannot return the same alien to its immediate giver for 2.5 seconds. Touching alone never passes it. Echo follows these rules too."
-                />
-                <HelpText
-                  compact={compact}
-                  accent
-                  height={compact ? 40 : 50}
-                  value="Skip protects for 3s. Invisible hides for 10s, except from Vacune. Freeze slows others to 50% for 2s; on Turbo it cancels the boost to normal speed instead. The timer keeps running."
-                />
-                <HelpText
-                  compact={compact}
-                  height={compact ? 80 : 96}
-                  value="EPIC SUCCESS: Shadow needs a throw into its decoy. Vacune needs someone else to activate Freeze/Echo while protected, once. Chaos needs the alien you held at teleport to be passed within 3s. Symbiosis needs a successful shot. A late Chaos throw still gives its normal +1."
-                />
-                <HelpText
-                  compact={compact}
-                  height={compact ? 34 : 44}
-                  value="Only the original alien attacks. A takeover no longer subtracts points in running mode."
-                />
-                <HelpText
-                  compact={compact}
-                  accent
-                  height={compact ? 90 : 100}
-                  value="CONTAINMENT: If attacked, tap the 5 targets as they appear. Hit at least 3 to earn +1; missed targets count. The crew contains the first 2 attacks regardless of your hits. The third attack ends the match, but you can still earn the bonus."
-                />
-              </UiEntity>
-            )}
-          </UiEntity>
-        ) : (
-          <UiEntity uiTransform={{ width: '100%', flexDirection: 'column' }}>
-            <HelpText
-              compact={compact}
-              height={compact ? 108 : 116}
-              value="General (green): repeat across rounds. Epic (red): each type once per match. Rare (purple): board pickups, never in decks. Prepare 3 cards per round; unused cards expire. F / the ready card activates the next power for +1. Reorder without pausing. Chaos teleports you randomly on activation; it may land you near danger. A carried alien and its timer stay with you."
-            />
-            {[pages.start].map((offset) => (
+          <UiEntity
+            uiTransform={{
+              width: '94%',
+              alignSelf: 'center',
+              flexGrow: 1,
+              justifyContent: 'center',
+              flexDirection: 'column'
+            }}
+          >
+            {SCORE_ROWS.map(([action, points]) => (
               <UiEntity
+                key={action}
                 uiTransform={{
-                  width: '100%',
-                  height: compact ? 144 : 152,
-                  flexShrink: 0,
-                  margin: { bottom: 8 },
-                  flexDirection: 'row',
-                  justifyContent: 'space-between'
+                  height: u(compact ? 38 : 50),
+                  margin: { bottom: u(4) },
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: { left: u(16), right: u(16) }
                 }}
               >
-                {CARD_ROWS.slice(offset, offset + 2).map(([icon, name, description, tier]) => (
-                  <UiEntity
-                    uiTransform={{
-                      width: '49%',
-                      height: '100%',
-                      padding: compact ? 8 : 12,
-                      flexDirection: 'column'
-                    }}
-                  >
-                    <SciFiSurface
-                      quiet
-                      tone={
-                        tier === 'GENERAL' ? UI_COLORS.alien : tier === 'EPIC' ? UI_COLORS.danger : UI_COLORS.violet
-                      }
-                    />
-                    <UiEntity
-                      uiTransform={{
-                        width: compact ? 30 : 36,
-                        height: compact ? 30 : 36,
-                        positionType: 'absolute',
-                        position: { right: 8, top: 6 }
-                      }}
-                      uiBackground={{
-                        texture: { src: icon, filterMode: 'bi-linear', wrapMode: 'clamp' },
-                        textureMode: 'stretch'
-                      }}
-                    />
-                    <Label
-                      value={name}
-                      fontSize={compact ? 14 : 17}
-                      color={UI_COLORS.white}
-                      textAlign="middle-left"
-                      uiTransform={{ width: '78%', height: 24, flexShrink: 0 }}
-                    />
-                    <Label
-                      value={description}
-                      fontSize={compact ? 12 : 14}
-                      color={UI_COLORS.textMuted}
-                      textAlign="top-left"
-                      uiTransform={{ width: '100%', height: compact ? 102 : 108, flexShrink: 0 }}
-                    />
-                  </UiEntity>
-                ))}
+                <CardSurface tone={UI_COLORS.space700} />
+                <Label value={action} color={UI_COLORS.white} fontSize={u(15)} />
+                <Label value={points} color={UI_COLORS.alien} fontSize={u(18)} />
+              </UiEntity>
+            ))}
+          </UiEntity>
+        ) : (
+          <UiEntity
+            uiTransform={{
+              width: '100%',
+              flexGrow: 1,
+              flexDirection: narrow ? 'column' : 'row',
+              justifyContent: 'center',
+              alignItems: 'center'
+            }}
+          >
+            {CARD_ROWS.slice(pages.start, pages.start + 2).map(([icon, name, description, tier]) => (
+              <UiEntity
+                key={name}
+                uiTransform={{
+                  width: narrow ? '96%' : '46%',
+                  height: u(narrow ? 154 : compact ? 212 : 256),
+                  margin: u(4),
+                  padding: u(12),
+                  flexDirection: narrow ? 'row' : 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <CardSurface tone={cardColors[tier]} />
+                <CardIcon icon={icon} size={u(compact ? 60 : 78)} />
+                <UiEntity
+                  uiTransform={{
+                    width: narrow ? '73%' : '94%',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'column'
+                  }}
+                >
+                  <Label value={'<b>' + name + '</b>'} color={UI_COLORS.white} fontSize={u(18)} />
+                  <Label
+                    value={description}
+                    textAlign="middle-center"
+                    color={UI_COLORS.textMuted}
+                    fontSize={u(compact ? 14 : 16)}
+                    uiTransform={{ width: '100%', height: u(96) }}
+                  />
+                </UiEntity>
               </UiEntity>
             ))}
           </UiEntity>
@@ -473,13 +426,20 @@ export function LobbyScreen() {
   const state = getUiState()
   const visible = state.phase === 'BOOT' || state.phase === 'LOBBY' || state.phase === 'COUNTDOWN'
   if (!visible) {
+    lobbyPage = 'HOME'
     lobbyMotion = null
     return <UiEntity uiTransform={{ display: 'none', width: '100%', height: '100%' }} />
   }
 
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
-  const compact = (canvas?.height ?? 720) <= 800
+  const compact = (canvas?.height ?? 720) <= 800 || (canvas?.width ?? 1920) < (canvas?.height ?? 1080)
   const now = Date.now()
+  splashStart ??= now
+  const showSplash = now - splashStart < 1800
+  if (state.phase === 'LOBBY' && consumePrepareCards()) {
+    lobbyPage = 'LOADOUT'
+    lobbyMotion = null
+  }
   if (state.phase !== 'LOBBY') lobbyMotion = null
   else if (!lobbyMotion) lobbyMotion = createMenuMotion(lobbyPage, now)
   const motion = lobbyMotion
@@ -511,12 +471,32 @@ export function LobbyScreen() {
           position: { top: motion.offset }
         }}
       >
-        {state.phase === 'BOOT' ? (
-          <ClosedLobbyPrompt compact={compact} />
+        {showSplash ? (
+          <GameLogo compact={compact} />
         ) : state.phase === 'COUNTDOWN' ? (
           <Countdown compact={compact} />
+        ) : motion.key === 'INTRO' ? (
+          <StoryIntro
+            page={storyPage}
+            onPage={(page) => {
+              storyPage = page
+            }}
+            onDone={() => {
+              lobbyPage = 'HOME'
+            }}
+          />
+        ) : state.phase === 'BOOT' ? (
+          <ClosedLobbyPrompt compact={compact} />
+        ) : motion.key === 'PROGRESS' ? (
+          <ProgressPanel
+            compact={compact}
+            onBack={() => {
+              lobbyPage = 'HOME'
+            }}
+          />
         ) : motion.key === 'LOADOUT' ? (
           <MatchLoadoutEditor
+            profile={state.progress?.profile}
             compact={compact || isMobile()}
             viewport={{ width: canvas?.width ?? 1920, height: canvas?.height ?? 1080, mobile: isMobile() }}
             onBack={() => {

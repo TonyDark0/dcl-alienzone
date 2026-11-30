@@ -6,7 +6,7 @@ import { ASSET_PATHS } from './assetManifest'
 import { coinEntranceScale } from './coinMotion'
 
 // Inspected coin.glb: identity node transform, 0.3203 × 0.3046 × 0.0278m,
-// center (0, 0.4745378, 0.0590875), 26 triangles, no animations/colliders.
+// center (0, 0.4745378, -0.0031868), 26 triangles, no animations/colliders.
 const COIN_SCALE = 1.5
 const actors = new Map<string, { entity: Entity; bornAt: number }>()
 let elapsed = 0
@@ -35,7 +35,7 @@ export function updateArenaCoins(parent: Entity, phase: MatchPhase, coins: reado
       const model = engine.addEntity()
       Transform.create(model, {
         parent: entity,
-        position: Vector3.create(0, -0.4745378 * COIN_SCALE, -0.0590875 * COIN_SCALE),
+        position: Vector3.create(0, -0.4745378 * COIN_SCALE, 0.0031868 * COIN_SCALE),
         scale: Vector3.create(COIN_SCALE, COIN_SCALE, COIN_SCALE)
       })
       GltfContainer.create(model, {

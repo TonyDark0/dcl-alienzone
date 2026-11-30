@@ -89,11 +89,13 @@ describe('loadout panel layout', () => {
     )
     expect(layout.catalogColumns * (layout.cardWidth + 12)).toBeLessThanOrEqual(layout.catalogWidth - 24)
     expect(layout.detailWidth - 24).toBeGreaterThan(260)
-    expect((layout.deckWidth - 12) * 0.32).toBeGreaterThan(140)
+    expect(layout.slotHeight).toBeGreaterThan(layout.slotWidth)
     expect(layout.slotHeight).toBeGreaterThanOrEqual(44)
-    const allDeckBlocksAndOrdering = 22 + 3 * (12 + 22 + layout.slotHeight + 8) + 20 + 48 + (compact ? 0 : 36)
+    const allDeckBlocksAndOrdering = 3 * (12 + 22 + layout.slotHeight + 8) + 20 + 48
     expect(allDeckBlocksAndOrdering).toBeLessThanOrEqual(layout.paneHeight)
-    expect(layout.catalogRows * (layout.cardHeight + 12) + 180).toBeLessThanOrEqual(layout.paneHeight)
+    expect(
+      layout.catalogRows * (layout.cardHeight + 12) + (layout.catalogColumns === 5 ? 104 : 180)
+    ).toBeLessThanOrEqual(layout.paneHeight)
     expect(layout.cardHeight / layout.cardWidth).toBeGreaterThan(1.4)
     expect(layout.bodyHeight + 172 + layout.padding * 2).toBe(layout.panelHeight)
   })

@@ -25,7 +25,7 @@ describe('illustrated Objective tutorial', () => {
     for (let page = 0; page < 3; page++) {
       const tree = render(page)
       expect(tree.filter((n) => n.props.uiBackground?.texture)).toHaveLength(2)
-      expect(tree.some((n) => n.props.value === OBJECTIVE_LORE)).toBe(true)
+      expect(tree.some((n) => n.props.value === OBJECTIVE_LORE)).toBe(false)
       expect(tree.some((n) => n.props.value === OBJECTIVE_GOAL)).toBe(true)
       for (const step of OBJECTIVE_STEPS.slice(page * 2, page * 2 + 2)) {
         expect(tree.some((n) => n.props.value === step.description)).toBe(true)
@@ -76,10 +76,10 @@ describe('illustrated Objective tutorial', () => {
     const source = readFileSync('src/ui/screens/LobbyScreen.tsx', 'utf8')
     expect(source).toContain('<ObjectiveInstructions')
     expect(source).toContain('[...OBJECTIVE_PAGES]')
-    expect(source).toContain('az_logo_alienzone_arcade_v002.png')
-    const logo = readFileSync('assets/Images/ui/branding/az_logo_alienzone_arcade_v002.png')
+    expect(source).toContain('az_logo_alienzone_riftling_v003.png')
+    const logo = readFileSync('assets/Images/ui/branding/az_logo_alienzone_riftling_v003.png')
     expect(logo.readUInt32BE(16)).toBe(1024)
-    expect(logo.readUInt32BE(20)).toBe(342)
+    expect(logo.readUInt32BE(20)).toBe(512)
     expect(logo[25]).toBe(6)
     expect(logo.length).toBeLessThan(900_000)
   })

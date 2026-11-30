@@ -19,7 +19,7 @@ Takeover:
 2. Use the moving astronaut's pose, a lowered relative look target at `Y 0.672` and a 50° close-up lens.
 3. Lock movement/card input.
 4. Play the astronaut attack response; the chair stays at its intro anchor.
-5. Apply subtle shake only for the local victim.
+5. Apply subtle shake for everyone, with a stronger shake for the local victim.
 6. Apply a flashing red UI filter only for the local victim.
 7. Smooth return to the local astronaut's tracked view before active play resumes.
 
@@ -45,14 +45,13 @@ Takeover:
 - Chaos must visually read as an intentional reroute, not desynchronization.
 - Echo must be labeled as non-attacking.
 - Power tiers use green General, red Epic and purple Rare frames. Turbo/Echo appear as floating, bobbing existing-icon pickups rather than deck tiles. Symbiosis uses a short straight-flight marker; the server resolves the first hit immediately, not the visual.
-- Shadow reuses its owner's astronaut, running clip and nameplate. The owner and Vacune viewers see a SHADOW suffix; others see the owner's normal name/color. Its last second blinks, then fades over the last 0.3s; a trap hit removes it immediately. See [v6 contract](ROUND_POWERS_AND_LOADOUTS.md).
+- Shadow reuses its owner's astronaut, running clip and nameplate. The owner and Vacune viewers see a SHADOW suffix; others see the owner's normal name/color. Its last second blinks before it disappears; a trap hit removes it immediately. See [v6 contract](ROUND_POWERS_AND_LOADOUTS.md).
 
-## Astronaut power materials
+## Astronaut power feedback
 
-- Freeze keeps the current atlas and UV variation, applying a cyan/chilled tint and glossier PBR response. This is an ice-like material treatment, not a newly painted frost/crack texture. A small blue-white color lift aids dark atlas regions; no bloom or outline geometry is added.
-- Invisible shows only the owner a 25%-opacity silhouette. Other clients immediately hide the astronaut and its world labels/markers, preserving the existing visibility/privacy rules. Shadows are disabled while invisible; a translucent remote silhouette is never revealed.
-- Material entry/exit blends over 0.2s. Ice and ghost effects compose, then restore the authored appearance without changing/reloading the GLB, UVs, skin assignment, skeleton or animation. Stable effects do not rewrite their material every frame; takeover and cleanup remove overrides immediately.
-- Native desktop/mobile tests must check alpha sorting, contrast, highlights, name/alien-marker clearance and restoration. Automated checks cannot confirm the final rendered appearance.
+- Freeze slows movement and animation and turns the astronaut's name icy blue.
+- Invisible keeps the owner's suit visible with a pale name. Other players lose sight of the suit and its markers unless protected by Vacune.
+- Suits and Shadow decoys keep their authored materials throughout play. The Shadow expiry blink uses model visibility.
 
 ## Results
 

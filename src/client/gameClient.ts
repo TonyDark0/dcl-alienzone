@@ -53,6 +53,12 @@ function parseLeaderboard(payload: string): UiLeaderboardEntry[] {
 export function setupGameClient() {
   updateUiState({ phase: 'BOOT', announcement: 'WAKING CONTAINMENT SERVER', leaderboardLoading: true })
 
+  room.onMessage('progressSnapshot', (data) => {
+    try {
+      const progress = JSON.parse(data.payload)
+      if (progress?.profile && Array.isArray(progress.weekly)) updateUiState({ progress })
+    } catch {}
+  })
   room.onMessage('matchSnapshot', (data) => {
     try {
       syncMatchStateToUi(JSON.parse(data.payload) as MatchSnapshot)
@@ -87,8 +93,15 @@ export function setupGameClient() {
         updateUiState({ containmentPendingTarget: null })
       return
     }
-    if (data.accepted) updateUiState({ lastActionError: null, passPending: false })
-    else updateUiState({ lastActionError: data.reason, announcement: data.reason, passPending: false })
+    if (!data.accepted && data.clientActionId.startsWith('return-lobby-')) prepareAfterResult = false
+    const pass = data.clientActionId.startsWith('pass-')
+    if (data.accepted) updateUiState({ lastActionError: null, ...(pass ? { passPending: false } : {}) })
+    else
+      updateUiState({
+        lastActionError: data.reason,
+        announcement: data.reason,
+        ...(pass ? { passPending: false } : {})
+      })
   })
   room.onMessage('leaderboardSnapshot', (data) => {
     try {
@@ -155,6 +168,16 @@ export function requestRematch() {
   void room.send('requestRematch', envelope('rematch'))
 }
 
+let prepareAfterResult = false
+export function requestPrepareCards() {
+  prepareAfterResult = true
+  requestReturnToLobby()
+}
+export function consumePrepareCards() {
+  const requested = prepareAfterResult
+  prepareAfterResult = false
+  return requested
+}
 export function requestReturnToLobby() {
   notifyAudioUserGesture()
   void room.send('requestReturnToLobby', envelope('return-lobby'))

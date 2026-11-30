@@ -1,6 +1,8 @@
 import { Color4 } from '@dcl/sdk/math'
 
 export const UI_COLORS = {
+  cardTabActive: Color4.fromHexString('#33699FFF'),
+  cardTab: Color4.fromHexString('#29496EFF'),
   transparent: Color4.create(0, 0, 0, 0),
   space950: Color4.create(0.018, 0.035, 0.055, 0.96),
   space950Glass: Color4.create(0.018, 0.035, 0.055, 0.86),

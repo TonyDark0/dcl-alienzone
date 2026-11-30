@@ -1,3 +1,4 @@
+import { rankMatchSeats } from '../../game/rules/matchRanking'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { isMobile } from '@dcl/sdk/platform'
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
@@ -32,7 +33,7 @@ function ReactionButton({ reaction, image, compact, hasRightMargin, onPress }: R
     <UiEntity
       uiTransform={{
         flexGrow: 1,
-        height: 92,
+        height: 101,
         margin: { right: hasRightMargin ? 4 : 0 },
         justifyContent: 'center',
         alignItems: 'center',
@@ -51,7 +52,7 @@ function ReactionButton({ reaction, image, compact, hasRightMargin, onPress }: R
     >
       <SciFiSurface hover={motion.hover} press={motion.press} />
       <UiEntity
-        uiTransform={{ width: compact ? 64 : 72, height: compact ? 64 : 72, pointerFilter: 'none' }}
+        uiTransform={{ width: compact ? 70 : 79, height: compact ? 70 : 79, pointerFilter: 'none' }}
         uiBackground={{
           texture: { src: image, wrapMode: 'clamp', filterMode: 'bi-linear' },
           textureMode: 'stretch'
@@ -90,7 +91,7 @@ export function MatchHud() {
   const edge = compact ? 12 : UI_SPACING.lg
   const directionLabel = state.direction === 1 ? '→' : '←'
   const visible = ['HOLDING', 'RESOLVING_CHAIN', 'TAKEOVER', 'ROUND_RESULT'].includes(state.phase)
-  const reactionSize = 92
+  const reactionSize = 101
   const passHint = !state.isLocalHolder
     ? 'WAIT FOR YOUR TURN'
     : state.heldAlien?.inTransit
@@ -109,7 +110,7 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { top: mobile ? edge : 118, left: mobile ? edge : 56 },
+          position: { top: mobile ? 150 : 206, left: mobile ? edge : 56 },
           width: compact ? 176 : 224,
           flexDirection: 'column'
         }}
@@ -129,8 +130,8 @@ export function MatchHud() {
           variant="quiet"
           uiTransform={{ width: '100%', padding: compact ? 6 : 8, margin: { top: 4 }, flexDirection: 'column' }}
         >
-          {state.seats.map((seat) => (
-            <SeatChip seat={seat} compact={compact} />
+          {rankMatchSeats(state.seats).map(({ seat, rank }) => (
+            <SeatChip rank={rank} seat={seat} compact={compact} />
           ))}
         </Panel>
       </UiEntity>
@@ -209,7 +210,7 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: edge + 156, right: edge },
+          position: { bottom: edge + (layout.stacked ? 328 : 194), right: edge },
           display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
 
           width: layout.wingWidth,
@@ -224,7 +225,8 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: edge, right: edge },
+          position: { bottom: edge, left: '50%' },
+          margin: { left: -layout.passWidth / 2 },
           display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
 
           width: layout.passWidth,
@@ -297,13 +299,11 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: edge, left: '50%' },
+          position: { bottom: edge + (layout.stacked ? 174 : 24), right: edge },
           display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
-          margin: {
-            left: -layout.wingWidth / 2
-          },
-          width: layout.wingWidth,
-          height: 132,
+
+          width: Math.round(layout.wingWidth * 1.1),
+          height: 145,
           flexDirection: 'column',
           justifyContent: 'flex-end',
           alignItems: 'center'

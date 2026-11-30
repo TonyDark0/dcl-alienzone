@@ -47,7 +47,7 @@ The main menu uses the owner's chosen Arcade blue wordmark, `az_logo_alienzone_a
 - Bottom-right of the central status dock: one ready card plus ORDER DECK. F or a touch activates the first card only. The queue picker opens upward without pausing.
 - Names above 3D astronauts identify every seat; reaction images animate independently above the persistent nameplate for 1.5 seconds and restart when tapped repeatedly.
 - Camera-facing notices above each name show POINTS changes and activated cards.
-- A server-confirmed coin collection has its own 2.2×-scale numeric +1 notice, warm yellow/white color, stronger dark outline and longer full-opacity hold, without triggering AST_PASS or a central announcement. Ordinary point notices remain unchanged. Ten coins spawn each round; no coin-shop balance or inventory UI is introduced. Tutorial scoring includes coin contact and round expiry.
+- A server-confirmed coin collection has its own 2.2×-scale numeric +1 notice, warm yellow/white color, stronger dark outline and longer full-opacity hold, without triggering AST_PASS or a central announcement. Ordinary point notices remain unchanged. Twelve coins spawn per batch; no coin-shop balance or inventory UI is introduced. Tutorial scoring includes coin contact and round expiry.
 - Ranking retains `BG_end_match.png` as the full-screen results background, with a dark framed panel and centred MATCH COMPLETSpace / bold RANKING headings.
 
 ## Card interaction
@@ -66,7 +66,7 @@ The main menu uses the owner's chosen Arcade blue wordmark, `az_logo_alienzone_a
 
 There is no takeover modal and no Continue button. The HUD remains visible while:
 
-- In all three rounds, everyone sees the attacked astronaut's lateral close-up, followed by a smooth return to their own tracked drone view. Only the victim receives shake, red pulses and interactive tapping. At match entry a local suit close-up zooms out during seating. The fixed-heading, nominal 60° drone centers the local astronaut, 10% closer than the previous shared camera, retaining its viewport-aware lens rather than fitting the entire arena. HUD overlays stay screen-anchored; mobile uses the same tracking and input actions.
+- In all three rounds, everyone sees the attacked astronaut's lateral close-up, followed by a smooth return to their own tracked drone view. Everyone feels camera shake. Only the victim receives red pulses and interactive tapping. At match entry a local suit close-up zooms out during seating. The fixed-heading, nominal 60° drone centers the local astronaut, 10% closer than the previous shared camera, retaining its viewport-aware lens rather than fitting the entire arena. HUD overlays stay screen-anchored; mobile uses the same tracking and input actions.
 - The astronaut uses the existing takeover clip. The chair remains at its original anchor; it does not follow or recline at a remote running position.
 - Local victim receives subtle camera shake and a flashing red filter.
 - Only the attacked player sees five sequential, random-position TAP targets in a central safe field. The compact instruction is “TAP EACH TARGET • HIT 3 OF 5 FOR +1”. Observers see the victim's containment status and hit count, not interactive targets.

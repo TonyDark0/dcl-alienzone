@@ -3,11 +3,14 @@ import type { Color4 } from '@dcl/sdk/math'
 import { playUiSound } from '../../presentation/audioDirector'
 
 import { getControlMotion, pressControl, setControlHovered } from '../state/interactionState'
+import { MatteSurface } from './CardSurface'
+import { mixUiColor } from '../theme/sciFiSkins'
 import { SciFiSurface } from './SciFiSurface'
 import { UI_COLORS, UI_SIZE, UI_SPACING, UI_TYPE } from '../theme/tokens'
 
 interface ActionButtonProps {
   label: string
+  matte?: boolean
   hint?: string
   tone?: 'primary' | 'secondary' | 'danger'
   accent?: Color4
@@ -23,6 +26,7 @@ interface ActionButtonProps {
 export function ActionButton({
   label,
   hint,
+  matte = false,
   tone = 'primary',
   accent = UI_COLORS.cyan,
   width = 300,
@@ -82,13 +86,23 @@ export function ActionButton({
         }
         onMouseLeave={disabled ? undefined : () => setControlHovered(controlId, false)}
       >
-        <SciFiSurface
-          disabled={disabled}
-          primary={tone !== 'secondary' && !disabled}
-          tone={disabled ? UI_COLORS.disabled : tone === 'secondary' ? accent : UI_COLORS.white}
-          hover={motion.hover}
-          press={motion.press}
-        />
+        {matte ? (
+          <MatteSurface
+            fill={mixUiColor(
+              disabled ? UI_COLORS.disabled : tone === 'primary' ? UI_COLORS.warning : accent,
+              UI_COLORS.white,
+              motion.hover * 0.12
+            )}
+          />
+        ) : (
+          <SciFiSurface
+            disabled={disabled}
+            primary={tone !== 'secondary' && !disabled}
+            tone={disabled ? UI_COLORS.disabled : tone === 'secondary' ? accent : UI_COLORS.white}
+            hover={motion.hover}
+            press={motion.press}
+          />
+        )}
         <Label
           font="sans-serif"
           value={`<b>${label}</b>`}
