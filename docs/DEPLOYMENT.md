@@ -13,6 +13,13 @@ The pinned SDK rewrites `package.json` during its preparation step without a fin
 
 Run only one authoritative preview/server for this project at a time. Separate HTTP ports do not create separate authoritative scene identities: duplicate servers can disconnect one another with `DUPLICATE_IDENTITY`. Use the SDK-generated native preview link without adding `debug=true` or overriding the Explorer's trust warning.
 
+### Boot and asset checks
+
+- Test a cold start in Explorer. The loading overlay counts completed asset requests while it waits for the authoritative snapshot. The logo and story use the same UI image manifest as the preloader.
+- After nine seconds the client can enter with a valid snapshot even if some assets are pending. If the snapshot is missing, the overlay offers Retry while automatic connection attempts continue.
+- Check the console for [BOOT] failures and pending paths. The SDK reports NOT_FOUND (2), FINISHED_WITH_ERROR (3) and FINISHED (4). Missing files should not block entry once a valid snapshot has arrived.
+- Check passing, running, takeover, the carrier outline and material effects on the preview. Verify that the World runs the intended build after any later deployment.
+
 ## Public repository
 
 Requested public remote: <https://github.com/TonyDark0/dcl-alienzone>.

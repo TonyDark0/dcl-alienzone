@@ -1,17 +1,7 @@
-import {
-  AssetLoad,
-  AudioSource,
-  MediaState,
-  Transform,
-  assetLoadLoadingStateSystem,
-  audioEventsSystem,
-  engine,
-  type Entity
-} from '@dcl/sdk/ecs'
+import { AudioSource, MediaState, Transform, audioEventsSystem, engine, type Entity } from '@dcl/sdk/ecs'
 
 import { AUDIO_CONFIG } from '../config/audioConfig'
 import type { MatchPhase } from '../game/model/types'
-import { ASSET_PATHS, ASTRONAUT_VARIANT_PATHS } from './assetManifest'
 import { musicCueForPhase, type MusicCue } from './musicCue'
 
 interface MusicTrack {
@@ -31,26 +21,6 @@ function registerAudioDiagnostics(entity: Entity, label: string): void {
   audioEventsSystem.registerAudioEventsEntity(entity, (event) => {
     if (event.state === MediaState.MS_ERROR) console.error(`[AUDIO] ${label} could not be decoded or loaded`)
     else if (event.state === MediaState.MS_PLAYING) console.log(`[AUDIO] Playing: ${label}`)
-  })
-}
-
-function preloadRuntimeAssets(): void {
-  const entity = engine.addEntity()
-  AssetLoad.create(entity, {
-    assets: [
-      AUDIO_CONFIG.lobbyMusic.assetPath,
-      AUDIO_CONFIG.matchMusic.assetPath,
-      AUDIO_CONFIG.ui.highlight,
-      AUDIO_CONFIG.ui.press,
-      AUDIO_CONFIG.ui.menu,
-      ...ASTRONAUT_VARIANT_PATHS,
-      ASSET_PATHS.seat
-    ]
-  })
-  assetLoadLoadingStateSystem.registerAssetLoadLoadingStateEntity(entity, (event) => {
-    if (event.currentState === 2 || event.currentState === 3) {
-      console.error(`[ASSET] Failed to preload ${event.asset}`)
-    }
   })
 }
 
@@ -115,7 +85,6 @@ function updateMusicFades(deltaSeconds: number) {
 export function setupAudioDirector() {
   if (initialized) return
   initialized = true
-  preloadRuntimeAssets()
   musicTracks = {
     LOBBY: createMusicTrack(AUDIO_CONFIG.lobbyMusic.assetPath, AUDIO_CONFIG.lobbyMusic.volume),
     MATCH: createMusicTrack(AUDIO_CONFIG.matchMusic.assetPath, AUDIO_CONFIG.matchMusic.volume)

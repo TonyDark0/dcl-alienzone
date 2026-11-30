@@ -1,8 +1,15 @@
+import { UI_IMAGES } from '../../config/uiAssets'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
 import { isMobile } from '@dcl/sdk/platform'
 
-import { consumePrepareCards, requestLeaderboard, requestReady } from '../../client/gameClient'
+import {
+  consumePrepareCards,
+  getBootStatus,
+  requestLeaderboard,
+  requestReady,
+  retryGameConnection
+} from '../../client/gameClient'
 import { CHASE_CARD_TYPES, CHASE_CARD_DETAILS } from '../../game/rules/chaseCards'
 import { ActionButton } from '../components/ActionButton'
 import { LeaderboardPanel } from '../components/LeaderboardPanel'
@@ -66,7 +73,7 @@ function GameLogo({ compact }: { compact: boolean }) {
       uiTransform={{ width: compact ? 430 : 510, height: compact ? 215 : 255, maxWidth: '100%', flexShrink: 0 }}
       uiBackground={{
         texture: {
-          src: 'assets/Images/ui/branding/az_logo_alienzone_riftling_v003.png',
+          src: UI_IMAGES.logo,
           filterMode: 'bi-linear',
           wrapMode: 'clamp'
         },
@@ -77,33 +84,34 @@ function GameLogo({ compact }: { compact: boolean }) {
 }
 
 function ClosedLobbyPrompt({ compact }: { compact: boolean }) {
+  const { completed, total, timedOut, hasSnapshot } = getBootStatus()
   return (
     <Panel
       variant="accent"
       uiTransform={{
         width: compact ? 520 : 620,
+        maxWidth: '90%',
         padding: compact ? UI_SPACING.lg : UI_SPACING.xl,
         flexDirection: 'column',
         alignItems: 'center'
       }}
     >
-      <Label value="DCL ALIENZONE" fontSize={compact ? UI_TYPE.title : UI_TYPE.display} color={UI_COLORS.cyan} />
-      <Label value="SOCIAL ALIEN SURVIVAL" fontSize={UI_TYPE.body} color={UI_COLORS.white} />
+      <GameLogo compact={compact} />
+      <Label value={'LOADING ' + completed + '/' + total} fontSize={UI_TYPE.title} color={UI_COLORS.white} />
       <Label
-        value="CONNECTING TO DECENTRALAND MULTIPLAYER"
+        value={
+          timedOut
+            ? 'DCL MULTIPLAYER DID NOT RESPOND'
+            : hasSnapshot
+              ? 'LOADING SCENE ASSETS'
+              : 'CONNECTING TO DECENTRALAND MULTIPLAYER'
+        }
         fontSize={UI_TYPE.caption}
         color={UI_COLORS.textMuted}
         textAlign="middle-center"
         uiTransform={{ margin: { top: UI_SPACING.md, bottom: UI_SPACING.lg } }}
       />
-      <ActionButton
-        label="CONNECTING…"
-        hint="PREPARING THE CONTAINMENT ROOM"
-        width={compact ? 360 : 420}
-        disabled
-        interactionId="lobby-connecting"
-        onPress={() => undefined}
-      />
+      {timedOut && <ActionButton label="RETRY" width={compact ? 240 : 320} onPress={retryGameConnection} />}
     </Panel>
   )
 }
@@ -471,7 +479,9 @@ export function LobbyScreen() {
           position: { top: motion.offset }
         }}
       >
-        {showSplash ? (
+        {state.phase === 'BOOT' ? (
+          <ClosedLobbyPrompt compact={compact} />
+        ) : showSplash ? (
           <GameLogo compact={compact} />
         ) : state.phase === 'COUNTDOWN' ? (
           <Countdown compact={compact} />
@@ -485,8 +495,6 @@ export function LobbyScreen() {
               lobbyPage = 'HOME'
             }}
           />
-        ) : state.phase === 'BOOT' ? (
-          <ClosedLobbyPrompt compact={compact} />
         ) : motion.key === 'PROGRESS' ? (
           <ProgressPanel
             compact={compact}

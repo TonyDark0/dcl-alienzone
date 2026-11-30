@@ -1,3 +1,4 @@
+import { UI_IMAGES } from '../config/uiAssets'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import ReactEcs, { ScreenInsetArea, UiEntity } from '@dcl/sdk/react-ecs'
 
@@ -57,7 +58,7 @@ export function AlienzoneUiRoot() {
         <UiEntity
           uiTransform={{ width: resultImageWidth, height: resultImageHeight, flexShrink: 0 }}
           uiBackground={{
-            texture: { src: 'assets/Images/ui/BG_end_match.png', wrapMode: 'clamp', filterMode: 'bi-linear' },
+            texture: { src: UI_IMAGES.results, wrapMode: 'clamp', filterMode: 'bi-linear' },
             textureMode: 'stretch'
           }}
         />

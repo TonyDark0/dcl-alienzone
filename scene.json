@@ -9,6 +9,7 @@
   "owner": "0x16079c42ff2a1299ab1439e7c3e02230a759a66b",
   "contact": {
     "name": "DCL Alienzone team",
+    "email": "tonydarko.ventas@gmail.com",
     "url": "https://github.com/TonyDark0"
   },
   "main": "bin/index.js",

@@ -1,3 +1,4 @@
+import { UI_IMAGES, REACTION_IMAGES, REACTION_ALPHA_IMAGES } from '../config/uiAssets'
 import {
   Animator,
   Billboard,
@@ -114,7 +115,7 @@ function addNameBackground(parent: Entity): Entity {
   })
   MeshRenderer.setPlane(background)
   Material.setBasicMaterial(background, {
-    texture: Material.Texture.Common({ src: 'assets/Images/ui/az_ui_nameplate_pill_v001.png' }),
+    texture: Material.Texture.Common({ src: UI_IMAGES.nameplate }),
     diffuseColor: Color4.White(),
     alphaTest: 0.02
   })
@@ -126,13 +127,16 @@ function nameplateWidth(text: string): number {
 }
 
 function reactionTexture(value: string): string {
-  if (value === 'HA!') return 'assets/Images/ui/reactions/az_ui_reaction_laugh_v001.png'
-  if (value === 'NO!') return 'assets/Images/ui/reactions/az_ui_reaction_sad_v001.png'
-  return 'assets/Images/ui/reactions/az_ui_reaction_alien_v001.png'
+  if (value === 'HA!') return REACTION_IMAGES['HA!']
+  if (value === 'NO!') return REACTION_IMAGES['NO!']
+  return REACTION_IMAGES['PASS!']
 }
 
 function setReactionMaterial(entity: Entity, src: string, opacity: number): void {
-  const alphaSrc = src.replace('_v001.png', '_alpha_v001.png')
+  const reaction = Object.keys(REACTION_IMAGES).find(
+    (key) => REACTION_IMAGES[key as keyof typeof REACTION_IMAGES] === src
+  )
+  const alphaSrc = REACTION_ALPHA_IMAGES[(reaction ?? 'PASS!') as keyof typeof REACTION_ALPHA_IMAGES]
   Material.setBasicMaterial(entity, {
     texture: Material.Texture.Common({ src }),
     alphaTexture: Material.Texture.Common({ src: alphaSrc }),
@@ -207,7 +211,7 @@ export function createArenaActors(root: Entity, matchId: string): void {
     })
     Billboard.create(reactionIcon, { billboardMode: BillboardMode.BM_ALL })
     MeshRenderer.setPlane(reactionIcon)
-    setReactionMaterial(reactionIcon, 'assets/Images/ui/reactions/az_ui_reaction_alien_v001.png', 0)
+    setReactionMaterial(reactionIcon, REACTION_IMAGES['PASS!'], 0)
 
     const noticeLabel = engine.addEntity()
     Transform.create(noticeLabel, {

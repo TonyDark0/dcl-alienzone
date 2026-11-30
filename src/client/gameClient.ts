@@ -1,3 +1,4 @@
+import { BOOT_TIMEOUT_MS, preloadSceneAssets } from './scenePreload'
 import { engine } from '@dcl/sdk/ecs'
 import { getPlayer } from '@dcl/sdk/src/players'
 
@@ -13,7 +14,11 @@ import { getUiState, updateUiState, type UiLeaderboardEntry } from '../ui/state/
 
 let sequence = 0
 let roomReady = false
-let joinSent = false
+let nextJoinAt = 0
+let bootDeadline = 0
+let bootTimedOut = false
+let bootSnapshot: MatchSnapshot | undefined
+let preloads: ReturnType<typeof preloadSceneAssets>
 let lastHeartbeatValue = 0
 let lastHeartbeatSeenAt = 0
 let nextClientHeartbeatAt = 0
@@ -50,7 +55,54 @@ function parseLeaderboard(payload: string): UiLeaderboardEntry[] {
     .slice(0, 10)
 }
 
+function tryFinishBoot(now: number) {
+  if (getUiState().phase !== 'BOOT') return
+  if (now >= bootDeadline && !bootTimedOut) {
+    bootTimedOut = true
+    const pending = preloads.pending()
+    if (pending.length > 0) console.error('[BOOT] Asset deadline reached. Pending:', pending.join(', '))
+    if (!bootSnapshot) console.error('[BOOT] Server snapshot unavailable at deadline')
+  }
+  if (!bootSnapshot || (!bootTimedOut && preloads.pendingCount() > 0)) return
+
+  const snapshot = bootSnapshot
+  bootSnapshot = undefined
+  try {
+    syncMatchStateToUi(snapshot)
+  } catch (error) {
+    console.error('[BOOT] Could not apply server snapshot', error)
+  }
+}
+
+export function getBootStatus() {
+  return {
+    completed: preloads ? preloads.total - preloads.pendingCount() : 0,
+    total: preloads?.total ?? 0,
+    timedOut: bootTimedOut,
+    hasSnapshot: !!bootSnapshot
+  }
+}
+
+export function retryGameConnection() {
+  bootDeadline = Date.now() + BOOT_TIMEOUT_MS
+  bootTimedOut = false
+  nextJoinAt = 0
+}
+
+function reconnect() {
+  if (getUiState().phase !== 'BOOT' || bootSnapshot) retryGameConnection()
+  bootSnapshot = undefined
+  updateUiState({
+    phase: 'BOOT',
+    announcement: 'RECONNECTING TO DCL MULTIPLAYER',
+    passPending: false,
+    lastActionError: null
+  })
+}
+
 export function setupGameClient() {
+  preloads = preloadSceneAssets()
+  retryGameConnection()
   updateUiState({ phase: 'BOOT', announcement: 'WAKING CONTAINMENT SERVER', leaderboardLoading: true })
 
   room.onMessage('progressSnapshot', (data) => {
@@ -61,9 +113,32 @@ export function setupGameClient() {
   })
   room.onMessage('matchSnapshot', (data) => {
     try {
-      syncMatchStateToUi(JSON.parse(data.payload) as MatchSnapshot)
-    } catch {
-      updateUiState({ phase: 'BOOT', announcement: 'INVALID SERVER SNAPSHOT' })
+      const snapshot = JSON.parse(data.payload) as MatchSnapshot
+      if (
+        !snapshot ||
+        !Array.isArray(snapshot.seats) ||
+        !Array.isArray(snapshot.aliens) ||
+        !Array.isArray(snapshot.events) ||
+        !Array.isArray(snapshot.localHand) ||
+        !Number.isFinite(snapshot.now) ||
+        !Number.isFinite(snapshot.revision)
+      ) {
+        throw new Error('Invalid snapshot fields')
+      }
+      if (getUiState().phase !== 'BOOT') {
+        syncMatchStateToUi(snapshot)
+        return
+      }
+      if (
+        !bootSnapshot ||
+        snapshot.matchId !== bootSnapshot.matchId ||
+        (snapshot.now >= bootSnapshot.now && snapshot.revision >= bootSnapshot.revision)
+      ) {
+        bootSnapshot = snapshot
+      }
+      tryFinishBoot(Date.now())
+    } catch (error) {
+      console.error('[NETWORK] Invalid server snapshot', error)
     }
   })
   room.onMessage('actionResult', (data) => {
@@ -112,13 +187,12 @@ export function setupGameClient() {
   })
   room.onReady((ready) => {
     roomReady = ready
-    if (!ready) {
-      joinSent = false
-      updateUiState({ phase: 'BOOT', announcement: 'RECONNECTING TO DCL MULTIPLAYER' })
-    }
+    if (!ready) reconnect()
   })
 
   engine.addSystem(() => {
+    const now = Date.now()
+    tryFinishBoot(now)
     for (const [, status] of engine.getEntitiesWith(ServerStatus)) {
       if (status.heartbeatAt !== lastHeartbeatValue) {
         lastHeartbeatValue = status.heartbeatAt
@@ -130,26 +204,21 @@ export function setupGameClient() {
     if (!serverAlive) {
       if (serverWasAlive) {
         serverWasAlive = false
-        joinSent = false
-        updateUiState({
-          phase: 'BOOT',
-          announcement: 'RECONNECTING TO DCL MULTIPLAYER',
-          passPending: false,
-          lastActionError: null
-        })
+        reconnect()
       }
       return
     }
     if (!serverWasAlive) {
       serverWasAlive = true
-      joinSent = false
+      nextJoinAt = 0
     }
     if (!roomReady) return
-    if (!joinSent) {
-      joinSent = true
+    if (getUiState().phase === 'BOOT' && !bootSnapshot && now >= nextJoinAt) {
+      const firstRequest = nextJoinAt === 0
+      nextJoinAt = now + 2_000
       const player = getPlayer()
       void room.send('requestJoin', { displayName: player?.name ?? 'PLAYER' })
-      void room.send('requestLeaderboard', { requestId: actionId('leaderboard') })
+      if (firstRequest) void room.send('requestLeaderboard', { requestId: actionId('leaderboard') })
     }
     if (Date.now() >= nextClientHeartbeatAt) {
       nextClientHeartbeatAt = Date.now() + 5_000

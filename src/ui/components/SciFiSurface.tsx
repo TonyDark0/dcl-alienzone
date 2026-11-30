@@ -1,3 +1,4 @@
+import { SCI_FI_TEXTURES as UI_SKINS } from '../../config/uiAssets'
 import ReactEcs, { UiEntity } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { mixUiColor, SCI_FI_SLICES, SCI_FI_TEXTURES } from '../theme/sciFiSkins'
@@ -31,11 +32,7 @@ export function SciFiSurface({
       }}
       uiBackground={{
         texture: {
-          src: disabled
-            ? 'assets/Images/ui/arcade/muted.png'
-            : primary
-              ? SCI_FI_TEXTURES.primary
-              : SCI_FI_TEXTURES.fill,
+          src: disabled ? UI_SKINS.muted : primary ? SCI_FI_TEXTURES.primary : SCI_FI_TEXTURES.fill,
           filterMode: 'bi-linear',
           wrapMode: 'clamp'
         },

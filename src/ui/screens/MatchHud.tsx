@@ -1,3 +1,4 @@
+import { REACTION_IMAGES } from '../../config/uiAssets'
 import { rankMatchSeats } from '../../game/rules/matchRanking'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { isMobile } from '@dcl/sdk/platform'
@@ -318,11 +319,7 @@ export function MatchHud() {
             margin: { top: compact ? 4 : 8 }
           }}
         >
-          {[
-            ['PASS!', 'assets/Images/ui/reactions/az_ui_reaction_alien_v001.png'],
-            ['HA!', 'assets/Images/ui/reactions/az_ui_reaction_laugh_v001.png'],
-            ['NO!', 'assets/Images/ui/reactions/az_ui_reaction_sad_v001.png']
-          ].map(([reaction, image], index) => (
+          {Object.entries(REACTION_IMAGES).map(([reaction, image], index) => (
             <ReactionButton
               reaction={reaction}
               image={image}

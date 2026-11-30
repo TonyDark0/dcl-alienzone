@@ -34,7 +34,7 @@ The opaque lobby exposes three clear actions:
 
 The tutorial uses three touch-friendly tabs: Objective, Scoring and Cards. Objective presents lore, the highest-points-across-three-rounds goal and six original illustrated steps across three pages: move, nearby throw, prepare/play cards, collect shared coins, watch the alien and contain its attack. Two whole steps appear per page, side by side on wide screens and stacked on narrow screens, with scale-compensated narrow typography. Keyboard and mobile captions differ; no hover is required. Scoring and Cards retain their own pages. See [Tutorial guide](TUTORIAL_GUIDE.md). Space / touch throws; F / touch activates. The leaderboard shows running-mode records separately from legacy scores.
 
-The main menu uses the owner's chosen Arcade blue wordmark, `az_logo_alienzone_arcade_v002.png` (1024×342 RGBA). Five full-resolution concepts and prompt records are archived outside runtime assets; v001 is preserved.
+The main menu and opening splash use the Riftling wordmark defined in the shared UI image manifest.
 
 ## HUD
 
@@ -48,7 +48,7 @@ The main menu uses the owner's chosen Arcade blue wordmark, `az_logo_alienzone_a
 - Names above 3D astronauts identify every seat; reaction images animate independently above the persistent nameplate for 1.5 seconds and restart when tapped repeatedly.
 - Camera-facing notices above each name show POINTS changes and activated cards.
 - A server-confirmed coin collection has its own 2.2×-scale numeric +1 notice, warm yellow/white color, stronger dark outline and longer full-opacity hold, without triggering AST_PASS or a central announcement. Ordinary point notices remain unchanged. Twelve coins spawn per batch; no coin-shop balance or inventory UI is introduced. Tutorial scoring includes coin contact and round expiry.
-- Ranking retains `BG_end_match.png` as the full-screen results background, with a dark framed panel and centred MATCH COMPLETSpace / bold RANKING headings.
+- Ranking uses the launch JPG as its full-screen background, with a dark panel and centered results headings.
 
 ## Card interaction
 

@@ -1,3 +1,4 @@
+import { STORY_IMAGES } from '../../config/uiAssets'
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { isMobile } from '@dcl/sdk/platform'
@@ -52,7 +53,7 @@ export function StoryIntro({
       <UiEntity
         uiTransform={{ width: artWidth, height: (artWidth * 9) / 16 }}
         uiBackground={{
-          texture: { src: `assets/Images/ui/story/${image}.jpg`, filterMode: 'bi-linear', wrapMode: 'clamp' },
+          texture: { src: STORY_IMAGES[image], filterMode: 'bi-linear', wrapMode: 'clamp' },
           textureMode: 'stretch'
         }}
       />

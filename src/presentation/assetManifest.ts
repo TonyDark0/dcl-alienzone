@@ -11,6 +11,14 @@ export const ASTRONAUT_VARIANT_PATHS = [
   'assets/Models/characters/astronaut/variants/az_chr_astronaut_skin_08_v001.glb'
 ] as const
 
+export const POWER_MODELS = {
+  turbo: 'assets/Models/powers/turbo.glb',
+  echo: 'assets/Models/powers/echo.glb',
+  decoy_coin: 'assets/Models/powers/decoy_coin.glb',
+  anchor: 'assets/Models/powers/anchor.glb',
+  camo: 'assets/Models/environment/ship-props/prop-04.glb'
+} as const
+
 export const ASSET_PATHS = {
   environment: DEFAULT_ARENA.model,
   coin: 'assets/Models/environment/coin.glb',

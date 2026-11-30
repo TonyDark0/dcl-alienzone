@@ -52,8 +52,8 @@ function decodeRgba(file: string, width = 512, height = 256) {
 }
 
 describe('shared sci-fi UI skins', () => {
-  it('ships exactly three small RGBA textures, with exact path casing', () => {
-    expect(Object.keys(SCI_FI_TEXTURES)).toHaveLength(3)
+  it('ships four small RGBA textures, with exact path casing', () => {
+    expect(Object.keys(SCI_FI_TEXTURES)).toHaveLength(4)
     for (const file of Object.values(SCI_FI_TEXTURES)) {
       let cursor = process.cwd()
       for (const part of file.split('/')) {

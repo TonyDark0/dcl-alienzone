@@ -1,3 +1,5 @@
+import { POWER_MODELS } from './assetManifest'
+import { UI_IMAGES } from '../config/uiAssets'
 import { SUIT_FLOOR_Y } from './suitHeight'
 import {
   Animator,
@@ -37,7 +39,7 @@ export function updateArenaPowers(parent: Entity, dt: number) {
   const arena = state.phase === 'HOLDING' ? state.arena : null
   const models: Array<{
     id: string
-    name: string
+    name: keyof typeof POWER_MODELS
     x: number
     y: number
     z: number
@@ -98,10 +100,7 @@ export function updateArenaPowers(parent: Entity, dt: number) {
       powers.set(m.id, e)
       Transform.create(e, { parent, scale: Vector3.create(m.size, m.size, m.size) })
       GltfContainer.create(e, {
-        src:
-          m.name === 'camo'
-            ? 'assets/Models/environment/ship-props/prop-04.glb'
-            : 'assets/Models/powers/' + m.name + '.glb',
+        src: POWER_MODELS[m.name],
         visibleMeshesCollisionMask: 0,
         invisibleMeshesCollisionMask: 0
       })
@@ -169,7 +168,7 @@ export function updateArenaPowers(parent: Entity, dt: number) {
       })
       MeshRenderer.setPlane(background)
       Material.setBasicMaterial(background, {
-        texture: Material.Texture.Common({ src: 'assets/Images/ui/az_ui_nameplate_pill_v001.png' }),
+        texture: Material.Texture.Common({ src: UI_IMAGES.nameplate }),
         diffuseColor: Color4.White(),
         alphaTest: 0.02
       })
@@ -200,7 +199,7 @@ export function updateArenaPowers(parent: Entity, dt: number) {
         ? Color4.create(0.72, 0.36, 1, opacity)
         : Color4.create(1, 1, 1, opacity)
       Material.setBasicMaterial(actor.background, {
-        texture: Material.Texture.Common({ src: 'assets/Images/ui/az_ui_nameplate_pill_v001.png' }),
+        texture: Material.Texture.Common({ src: UI_IMAGES.nameplate }),
         diffuseColor: Color4.create(1, 1, 1, opacity),
         alphaTest: 0.02
       })

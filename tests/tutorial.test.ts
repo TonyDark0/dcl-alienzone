@@ -76,7 +76,7 @@ describe('illustrated Objective tutorial', () => {
     const source = readFileSync('src/ui/screens/LobbyScreen.tsx', 'utf8')
     expect(source).toContain('<ObjectiveInstructions')
     expect(source).toContain('[...OBJECTIVE_PAGES]')
-    expect(source).toContain('az_logo_alienzone_riftling_v003.png')
+    expect(source).toContain('UI_IMAGES.logo')
     const logo = readFileSync('assets/Images/ui/branding/az_logo_alienzone_riftling_v003.png')
     expect(logo.readUInt32BE(16)).toBe(1024)
     expect(logo.readUInt32BE(20)).toBe(512)
