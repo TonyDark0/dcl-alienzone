@@ -1,6 +1,6 @@
 # Alienzone
 
-![The Alienzone logo above the game’s containment ship](images/alienzone-launch.jpg)
+![Two astronauts passing the Riftling inside the containment ship](images/alienzone-launch.jpg)
 
 **An alien is loose aboard your ship. Pass it before it takes control.**
 
@@ -31,6 +31,8 @@ Practice with bots, then play with friends to qualify for the weekly ranking. Th
 ![Two astronauts passing the Riftling in the illustrated prologue](assets/Images/ui/story/pass.jpg)
 
 ## For reviewers and contributors
+
+Install Git LFS before cloning. Fetch the assets with `git lfs pull` after cloning. GitHub’s source ZIP can contain LFS pointers.
 
 - [Game design document](design/gdd.md) for the play loop, social design and reasons to return.
 - [Game rules](docs/GAME_RULES.md) and [card effects](docs/ROUND_POWERS_AND_LOADOUTS.md) for the full mechanics.

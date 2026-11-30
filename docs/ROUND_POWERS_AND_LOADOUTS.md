@@ -14,7 +14,7 @@ Play New Match opens a touch-compatible deck builder **before joining the match*
 
 Skip's General classification and Symbiosis/Vacune's Epic classification are implementation assumptions announced to the owner. General duplicates are permitted within the three-slot limit; Epic duplicates are rejected across all nine slots. The server verifies ownership of all equipped Epics. See [unlock order and milestones](PROGRESSION.md).
 
-Each round activates only its own planned deck. Discard **all** remaining cards at takeover, including unused and active cards. Replace with the next prepared deck when the next round starts. F / touch activates the first available card; ordinary live reordering changes only the current round and does not pause anything. The existing five-second first-round review remains after seating. A shared 1.2s activation cooldown remains.
+Each round activates only its own planned deck. Discard **all** remaining cards at takeover, including unused and active cards. Replace with the next prepared deck when the next round starts. F / touch activates the first available card; ordinary live reordering changes only the current round and does not pause anything. The existing five-second first-round review follows the standing suit reveal. A shared 1.2s activation cooldown remains.
 
 ## Points and transfer safeguards
 
@@ -24,7 +24,7 @@ Each round activates only its own planned deck. Discard **all** remaining cards 
 - Shadow awards +1 when activated and another +1 only if an attacker actually attempts a valid throw into that decoy. It does not award points for ordinary expiry.
 - Coins, untouched-round and containment bonuses retain their existing rules.
 - Each alien separately protects its immediate giver from receiving that same alien back for 2.5s after transfer. This is not global immunity: another recipient or the other alien can still reach that astronaut if otherwise eligible. The UI, bots and Symbiosis all use the same server eligibility checks; teleportation does not reset protection.
-- Preserve one-second arrival grace, explicit E/touch ordinary throws, 1.5m proximity with the existing bounded edge allowance, Skip protection, one alien per astronaut and server-owned deadlines/points. A new nonce is required after each transfer.
+- Preserve one-second arrival grace, explicit Space/touch ordinary throws, 1.5m proximity with the existing bounded edge allowance, Skip protection, one alien per astronaut and server-owned deadlines/points. A new nonce is required after each transfer.
 
 ## Rare board pickups
 
@@ -83,8 +83,8 @@ Activation awards +1. The first accepted foreign Freeze or Echo activation while
 
 ## Presentation and acceptance
 
-- Existing icon PNGs are reused as temporary artwork for Shadow, Symbiosis, Vacune and Turbo; no new assets or final icon art were generated in this revision.
+- The card library and HUD use icons rendered from the low-poly card models.
 - The latest-only 0.9s top-right announcement and per-astronaut +1 notices remain. New tier frames apply to cards and the tutorial. Score displays stay numeric.
 - Retain tracked camera, all three shared takeover close-ups and shared shake and victim-only red flashes/tapping.
 - Automated tests must cover deck validation/expiry, seeded appearance, once-only contact/points, protection on both aliens, Chaos bounds/determinism/snapshot snaps/no swept pickups, decoy expiry/traps, ray misses/first body, Vacune visibility and worst-case snapshot size.
-- Native desktop/mobile verification is still required for touch layout, clone identification, alpha sorting, collision feel, simultaneous clone creation and frame pacing. Eight 3,416-triangle clones add up to 27,328 triangles; the inspected core GLB peak is ~57,386 triangles before labels/markers/primitive geometry, close to the six-parcel 60,000 guidance. Final alien/VFX geometry needs a fresh budget review. No parcel expansion or GLB modification is assumed.
+- Native desktop/mobile verification is still required for touch layout, clone identification, alpha sorting, collision feel, simultaneous clone creation and frame pacing. Eight 3,416-triangle clones add up to 27,328 triangles; the inspected core GLB peak is ~57,386 triangles before labels/markers/primitive geometry, before the eight-parcel scene budget is applied. Final alien/VFX geometry needs a fresh budget review. No parcel expansion or GLB modification is assumed.

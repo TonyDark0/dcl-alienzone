@@ -10,7 +10,7 @@ Verified against the [official Creator Success guide](https://docs.decentraland.
 
 ## Applicant details for the form
 
-- Enter your preferred email or Discord contact and complete the eligibility and asset-rights declarations.
+- Use Discord `.tonydarko` and email `tonydarko.ventas@gmail.com`. Confirm the eligibility, IP and asset-rights declarations before submitting.
 - Record actual Featured-game visits. The guide asks for 90 minutes exploring Decentraland, including 10 minutes each in at least three Featured games and return visits to at least two of those games on another day. [Play notes](PLAYTEST_NOTES.md)
 - Follow the form's reviewer-access instructions. Each listed reviewer can read the repository publicly. Personal GitHub repositories give invited collaborators write access. [GitHub permission levels](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)
 
