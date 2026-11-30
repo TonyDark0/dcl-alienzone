@@ -26,19 +26,20 @@ const assets = [
 ]
 
 export function preloadSceneAssets() {
-  const pending = new Set(assets)
+  const pending = new Map(assets.map((path) => [path.toLowerCase(), path]))
   const total = pending.size
   const entity = engine.addEntity()
-  AssetLoad.create(entity, { assets: [...pending] })
+  AssetLoad.create(entity, { assets: [...pending.values()] })
   assetLoadLoadingStateSystem.registerAssetLoadLoadingStateEntity(entity, ({ asset, currentState }) => {
+    const key = asset.toLowerCase()
     if (currentState === LoadingState.FINISHED) {
-      pending.delete(asset)
+      pending.delete(key)
     } else if (
       (currentState === LoadingState.NOT_FOUND || currentState === LoadingState.FINISHED_WITH_ERROR) &&
-      pending.delete(asset)
+      pending.delete(key)
     ) {
       console.error('[BOOT]', currentState === LoadingState.NOT_FOUND ? 'NOT_FOUND' : 'FINISHED_WITH_ERROR', asset)
     }
   })
-  return { total, pendingCount: () => pending.size, pending: () => [...pending] }
+  return { total, pendingCount: () => pending.size, pending: () => [...pending.values()] }
 }

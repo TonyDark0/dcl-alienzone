@@ -27,7 +27,7 @@
 
 - Sends intents only: ready, movement direction, explicit nearby throw, deck ordering, equip, activate, reaction, containment target tap, rematch and menu. Throws are validated afresh on the server, never automatic from contact.
 - Maps snapshots to UI state.
-- Creates astronaut and seat instances during the covered countdown, then reveals the visible crew-seating phase.
+- Creates the astronauts during the covered countdown, then reveals the local astronaut standing.
 - Shuffles the eight astronaut GLB skin variants from `matchId`, assigning one non-repeating variant per seat.
 - Drives skeletal animation, virtual camera, UI, audio and visual effects.
 - Presents local quick reactions optimistically on the input frame, then reconciles their lifetime against server snapshots without replaying the animation.
@@ -35,11 +35,11 @@
 
 ## State machine
 
-`BOOT → LOBBY → COUNTDOWN → ROUND_START (visible seating) → DECK_SETUP (5s) → HOLDING → TAKEOVER → HOLDING … → MATCH_RESULT`
+`BOOT → LOBBY → COUNTDOWN → ROUND_START (standing reveal) → DECK_SETUP (5s) → HOLDING → TAKEOVER → HOLDING … → MATCH_RESULT`
 
 Presentation-only labels may refer to round start or chain resolution, but the authoritative loop remains small.
 
-- `BOOT`: waiting for server heartbeat and room connection.
+- `BOOT`: waits for the authoritative snapshot and the asset preload. The client requests the snapshot as soon as the SDK room is ready. A missing heartbeat alone does not block entry.
 - `LOBBY`: opaque 2D navigation; no gameplay input.
 - `COUNTDOWN`: preload/create arena and prepare the local suit close-up behind the overlay. During the standing suit reveal, hold that framing for 0.6s and zoom out over 1.8s; no fuse runs. Snapshot-derived intro elapsed time prevents a late join replaying an expired reveal.
 - Pre-match loadout: `requestReady` carries an optional 3×3 card-type plan, validated server-side before entry; reject Rare/unknown cards and repeated Epic types. Store a private per-seat deep copy and reuse the client's plan on rematch. `DECK_SETUP` remains a five-second first-round review before any fuse. Live ordering accepts only complete permutations of the current remaining queue. Chaos resolves immediately without a queue lock. Expire all cards at takeover and load only the next prepared deck.

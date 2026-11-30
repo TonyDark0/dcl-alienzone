@@ -22,7 +22,7 @@ describe('scene preload', () => {
     const [first, second, third] = paths
     report({ asset: first, currentState: LoadingState.LOADING, timestamp: 1 })
     expect(preload.pendingCount()).toBe(preload.total)
-    report({ asset: first, currentState: LoadingState.FINISHED, timestamp: 2 })
+    report({ asset: first.toLowerCase(), currentState: LoadingState.FINISHED, timestamp: 2 })
     report({ asset: first, currentState: LoadingState.FINISHED, timestamp: 3 })
     report({ asset: second, currentState: LoadingState.NOT_FOUND, timestamp: 3 })
     report({ asset: third, currentState: LoadingState.FINISHED_WITH_ERROR, timestamp: 4 })

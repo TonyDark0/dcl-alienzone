@@ -21,6 +21,7 @@ let bootSnapshot: MatchSnapshot | undefined
 let preloads: ReturnType<typeof preloadSceneAssets>
 let lastHeartbeatValue = 0
 let lastHeartbeatSeenAt = 0
+let lastSnapshotSeenAt = 0
 let nextClientHeartbeatAt = 0
 let localReactionPresentationId = 0
 let serverWasAlive = false
@@ -61,7 +62,12 @@ function tryFinishBoot(now: number) {
     bootTimedOut = true
     const pending = preloads.pending()
     if (pending.length > 0) console.error('[BOOT] Asset deadline reached. Pending:', pending.join(', '))
-    if (!bootSnapshot) console.error('[BOOT] Server snapshot unavailable at deadline')
+    if (!bootSnapshot) {
+      console.error('[BOOT] Server snapshot unavailable at deadline', {
+        roomReady: room.isReady(),
+        heartbeatReceived: lastHeartbeatSeenAt > 0
+      })
+    }
   }
   if (!bootSnapshot || (!bootTimedOut && preloads.pendingCount() > 0)) return
 
@@ -125,10 +131,13 @@ export function setupGameClient() {
       ) {
         throw new Error('Invalid snapshot fields')
       }
+      const now = Date.now()
       if (getUiState().phase !== 'BOOT') {
         syncMatchStateToUi(snapshot)
+        lastSnapshotSeenAt = now
         return
       }
+      lastSnapshotSeenAt = now
       if (
         !bootSnapshot ||
         snapshot.matchId !== bootSnapshot.matchId ||
@@ -136,7 +145,7 @@ export function setupGameClient() {
       ) {
         bootSnapshot = snapshot
       }
-      tryFinishBoot(Date.now())
+      tryFinishBoot(now)
     } catch (error) {
       console.error('[NETWORK] Invalid server snapshot', error)
     }
@@ -187,32 +196,33 @@ export function setupGameClient() {
   })
   room.onReady((ready) => {
     roomReady = ready
-    if (!ready) reconnect()
+    if (!ready) {
+      lastHeartbeatSeenAt = 0
+      lastSnapshotSeenAt = 0
+      serverWasAlive = false
+      reconnect()
+    }
   })
 
   engine.addSystem(() => {
     const now = Date.now()
-    tryFinishBoot(now)
+    // SDK onReady only reports changes, so a listener attached after sync can miss the ready event.
+    roomReady = room.isReady()
     for (const [, status] of engine.getEntitiesWith(ServerStatus)) {
       if (status.heartbeatAt !== lastHeartbeatValue) {
         lastHeartbeatValue = status.heartbeatAt
-        lastHeartbeatSeenAt = Date.now()
+        lastHeartbeatSeenAt = now
       }
       break
     }
-    const serverAlive = lastHeartbeatSeenAt > 0 && Date.now() - lastHeartbeatSeenAt <= HEARTBEAT_FRESHNESS_MS
-    if (!serverAlive) {
-      if (serverWasAlive) {
-        serverWasAlive = false
-        reconnect()
-      }
-      return
-    }
-    if (!serverWasAlive) {
-      serverWasAlive = true
-      nextJoinAt = 0
-    }
+    const lastServerMessageAt = Math.max(lastHeartbeatSeenAt, lastSnapshotSeenAt)
+    const serverAlive = lastServerMessageAt > 0 && now - lastServerMessageAt <= HEARTBEAT_FRESHNESS_MS
+    if (!serverAlive && serverWasAlive) reconnect()
+    serverWasAlive = serverAlive
+
+    tryFinishBoot(now)
     if (!roomReady) return
+    // The room is already synchronized. Request a snapshot even if our custom heartbeat has not arrived yet.
     if (getUiState().phase === 'BOOT' && !bootSnapshot && now >= nextJoinAt) {
       const firstRequest = nextJoinAt === 0
       nextJoinAt = now + 2_000
@@ -220,8 +230,8 @@ export function setupGameClient() {
       void room.send('requestJoin', { displayName: player?.name ?? 'PLAYER' })
       if (firstRequest) void room.send('requestLeaderboard', { requestId: actionId('leaderboard') })
     }
-    if (Date.now() >= nextClientHeartbeatAt) {
-      nextClientHeartbeatAt = Date.now() + 5_000
+    if (serverAlive && now >= nextClientHeartbeatAt) {
+      nextClientHeartbeatAt = now + 5_000
       void room.send('clientHeartbeat', { requestId: actionId('heartbeat') })
     }
   })
