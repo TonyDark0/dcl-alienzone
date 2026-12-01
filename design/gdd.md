@@ -1,14 +1,14 @@
 # DCL Alien Zone
 
-|                           |                                                                                                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public experience title   | DCL Alien Zone. IP and [Content Policy](https://decentraland.org/content/) owner declaration pending. See [license](../LICENSE) and [asset notices](../THIRD_PARTY_NOTICES.md). |
-| Deployment target         | [alienzone.dcl.eth](https://decentraland.org/jump?realm=alienzone.dcl.eth)                                                                                                      |
-| Studio / team name        | DCL Alien Zone, led by Tony Darko                                                                                                                                               |
-| Date                      | November 30, 2026                                                                                                                                                               |
-| Contact (Discord + email) | .tonydarko · [tonydarko.ventas@gmail.com](mailto:tonydarko.ventas@gmail.com)                                                                                                    |
+|                           |                                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public experience title   | DCL Alien Zone. The game concept, project code and original game assets are my work. Three Decentraland UI sounds are included under Apache 2.0. The submission is subject to Decentraland’s [Content Policy](https://decentraland.org/content/). See [license](../LICENSE) and [asset notices](../THIRD_PARTY_NOTICES.md). |
+| Deployment target         | [alienzone.dcl.eth](https://decentraland.org/jump?realm=alienzone.dcl.eth)                                                                                                                                                                                                                                                  |
+| Studio / team name        | Individual (Tony Darko)                                                                                                                                                                                                                                                                                                     |
+| Date                      | November 30, 2026                                                                                                                                                                                                                                                                                                           |
+| Contact (Discord + email) | .tonydarko · [tonydarko.ventas@gmail.com](mailto:tonydarko.ventas@gmail.com)                                                                                                                                                                                                                                                |
 
-**Name screening (November 30, 2026).** The web and storefront search found no game with both the exact title DCL Alien Zone and the same pass-the-alien gameplay. [Alien Zone Plus](https://play.google.com/store/apps/details?id=com.alienzoneplus) surfaced because of the similar name. It is a stage-based action RPG shooter with a different visual design and combat loop. DCL Alien Zone uses a low-poly ship, a shared fuse, player-to-player throws and round decks.
+**Name screening (November 30, 2026).** The title DCL Alien Zone is unregistered by the creator. The web and storefront search found similarly named titles and no exact-title match with the same pass-the-alien gameplay. [Alien Zone Plus](https://play.google.com/store/apps/details?id=com.alienzoneplus) surfaced because of the similar name. It is a stage-based action RPG shooter with a different visual design and combat loop. DCL Alien Zone uses a low-poly ship, a shared fuse, player-to-player throws and round decks.
 
 ![Blue and pink astronauts passing the Riftling](../images/alienzone-launch.jpg)
 
@@ -126,7 +126,7 @@ An alien escapes containment aboard the crew’s ship. The crew keeps passing it
 
 The lime Riftling and the carrier’s yellow outline show where the danger is. Opaque visors, cyan floor lines and low-poly props keep routes readable from overhead.
 
-The ship and props use modular low-poly assets and a shared Decentraland palette atlas supplied for the project. Moving UV islands to different areas of the atlas gives the same meshes new colors. Rearranging modules and prop placement changes room layouts and routes, so the kit can support new levels and visual variants.
+The ship, props and custom astronauts share a low-poly art direction and a palette atlas. The custom crew gives the World a consistent visual identity. Scaling and repositioning UV islands on the atlas creates color variants. Rearranging the ship modules and moving props creates new routes and layouts from the same asset kit.
 
 ![The containment breach in the illustrated opening](../assets/Images/ui/story/breach.jpg)
 
@@ -138,11 +138,11 @@ The ship and props use modular low-poly assets and a shared Decentraland palette
 
 **Deliberately not for.** Players looking for a long campaign or gear grind.
 
-|                        | Comparable A — Antrom RPG / Dice Masters (Decentraland)         | Comparable B — outside Decentraland            |
-| ---------------------- | --------------------------------------------------------------- | ---------------------------------------------- |
-| What works             | The creator saw a skippable opener and a visible daily chest.   | TBD: game title and first-hand observations.   |
-| What does not fit      | Dense menus added friction during the reported visit.           | TBD: what would add friction for our players.  |
-| What we do differently | Keep the opener optional and put the next reward on one screen. | TBD: what DCL Alien Zone would do differently. |
+|                        | Comparable A — Shroom Zom (Decentraland)                                                                                                                              | Comparable B — Hot Potato (traditional party game)                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What works             | The low-poly environment feels at home in Decentraland. I returned the next day to solve the musical clue, and the leaderboard made points and times easy to compare. | Passing a shared object before time runs out creates immediate pressure. Everyone can follow the objective.                                                      |
+| What does not fit      | The musical clue unlocked an animation, and I wanted that discovery to affect play. The core activity began to feel repetitive.                                       | Running and passing alone gives players few decisions once they learn the basic loop.                                                                            |
+| What we do differently | Keep scoring and progress visible. Let card effects shape the decisions players make each round.                                                                      | The Riftling gives the pass a role in the story. Short matches on a compact ship stay varied through routes, card timing and counterplay. Bots fill empty seats. |
 
 ## 9. 4 Week Plan (V0)
 
