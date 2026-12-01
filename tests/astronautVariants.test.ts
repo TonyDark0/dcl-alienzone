@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 
 import { ASTRONAUT_VARIANT_PATHS } from '../src/presentation/assetManifest'
 import { astronautVariantsForMatch } from '../src/presentation/astronautVariants'
-import { ASTRONAUT_CLIP_SECONDS } from '../src/presentation/animationClips'
 
 interface GlbAnimation {
   name?: string
@@ -45,33 +44,12 @@ describe('astronaut skin assignment', () => {
   })
 
   it('embeds the complete runtime clip set in every astronaut GLB', () => {
-    const requiredClips = [
-      'AST_IDLE_STANDING',
-      'AST_TAKEOVER',
-      'AST_HOLD_SAFE',
-      'AST_PASS',
-      'AST_RUNNING',
-      'AST_RUNNING_ALIEN'
-    ]
+    const requiredClips = ['AST_IDLE_STANDING', 'AST_RUNNING', 'AST_RUNNING_ALIEN', 'AST_TAKEOVER']
 
     for (const assetPath of ASTRONAUT_VARIANT_PATHS) {
       const glb = readGlbJson(assetPath)
       const clips = new Map((glb.animations ?? []).map((animation) => [animation.name, animation]))
-
-      expect(clips.has('AST_SIT_DOWN')).toBe(false)
-      expect(clips.has('AST_IDLE_SEATED')).toBe(false)
-      for (const clipName of requiredClips) expect(clips.has(clipName), `${assetPath}: ${clipName}`).toBe(true)
-
-      for (const [name, expectedDuration] of Object.entries(ASTRONAUT_CLIP_SECONDS)) {
-        const actualDuration = Math.max(
-          0,
-          ...(clips.get(name)?.samplers ?? []).map((sampler) => glb.accessors?.[sampler.input]?.max?.[0] ?? 0)
-        )
-        expect(actualDuration, `${assetPath}: update runtime timing after re-exporting ${name}`).toBeCloseTo(
-          expectedDuration,
-          3
-        )
-      }
+      expect([...clips.keys()].sort(), assetPath).toEqual(requiredClips)
 
       const takeover = clips.get('AST_TAKEOVER')
       expect(takeover?.channels?.length, `${assetPath}: AST_TAKEOVER channels`).toBeGreaterThan(0)

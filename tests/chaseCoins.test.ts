@@ -105,7 +105,7 @@ describe('coin match lifecycle and score feedback', () => {
     expect(getUiState().seatNotices).toContainEqual(
       expect.objectContaining({ seatId: 1, text: '+1', tone: 'POINTS', source: 'COIN' })
     )
-    expect(getUiState().seatPassCues).toEqual([])
+    expect(g.state.events.some((event) => event.kind === 'PASS')).toBe(false)
     g.advance(0.1)
     expect(g.state.seats[1].heat).toBe(1)
     g.state.arena!.coins = [{ id: '1:1', x: 2, z: 10 }]

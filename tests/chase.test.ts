@@ -50,8 +50,8 @@ describe('running movement and animation contract', () => {
     })
     expect(runningAnimation('IDLE')).toMatchObject({ clip: 'AST_IDLE_STANDING', speed: 1 })
     expect(runningAnimation('IDLE', AVAILABLE_RUNNING_CLIPS, true)).toMatchObject({
-      clip: 'AST_HOLD_SAFE',
-      speed: 1
+      clip: 'AST_RUNNING_ALIEN',
+      speed: 0
     })
     expect(runningAnimation('RUN', [])).toMatchObject({ clip: 'AST_IDLE_STANDING', speed: 0, fallback: true })
   })

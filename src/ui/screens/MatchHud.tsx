@@ -92,7 +92,16 @@ export function MatchHud() {
   const edge = compact ? 12 : UI_SPACING.lg
   const directionLabel = state.direction === 1 ? '→' : '←'
   const visible = ['HOLDING', 'RESOLVING_CHAIN', 'TAKEOVER', 'ROUND_RESULT'].includes(state.phase)
-  const reactionSize = 101
+  const reactionSize = mobile ? 54 : 101
+  const inLiveRound = state.phase === 'HOLDING'
+  const ranking = rankMatchSeats(state.seats)
+  const localRank = ranking.find(({ seat }) => seat.isLocal)
+  const visibleRanks =
+    mobile && !ranking.slice(0, 3).some(({ seat }) => seat.isLocal)
+      ? [...ranking.slice(0, 3), ...(localRank ? [localRank] : [])]
+      : mobile
+        ? ranking.slice(0, 3)
+        : ranking
   const passHint = !state.isLocalHolder
     ? 'WAIT FOR YOUR TURN'
     : state.heldAlien?.inTransit
@@ -111,12 +120,15 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { top: mobile ? 150 : 206, left: mobile ? edge : 56 },
-          width: compact ? 176 : 224,
+          position: { top: mobile ? 98 : 206, left: mobile ? edge : 56 },
+          width: mobile ? 148 : compact ? 176 : 224,
           flexDirection: 'column'
         }}
       >
-        <Panel variant="accent" uiTransform={{ width: '100%', height: compact ? 60 : 72, padding: compact ? 8 : 12 }}>
+        <Panel
+          variant="accent"
+          uiTransform={{ width: '100%', height: mobile ? 44 : compact ? 60 : 72, padding: compact ? 8 : 12 }}
+        >
           <UiEntity uiTransform={{ width: '100%', height: '100%', flexDirection: 'row', alignItems: 'center' }}>
             <Label
               value={`${state.heat}`}
@@ -131,7 +143,7 @@ export function MatchHud() {
           variant="quiet"
           uiTransform={{ width: '100%', padding: compact ? 6 : 8, margin: { top: 4 }, flexDirection: 'column' }}
         >
-          {rankMatchSeats(state.seats).map(({ seat, rank }) => (
+          {visibleRanks.map(({ seat, rank }) => (
             <SeatChip rank={rank} seat={seat} compact={compact} />
           ))}
         </Panel>
@@ -211,16 +223,16 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: edge + (layout.stacked ? 328 : 194), right: edge },
-          display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
+          position: mobile ? { top: 84, right: edge } : { bottom: edge + (layout.stacked ? 328 : 194), right: edge },
+          display: state.phase === 'TAKEOVER' || (mobile && !inLiveRound) ? 'none' : 'flex',
 
-          width: layout.wingWidth,
-          height: compact ? 208 : 228,
+          width: mobile ? 178 : layout.wingWidth,
+          height: mobile ? 104 : compact ? 208 : 228,
           alignItems: 'flex-end',
           justifyContent: 'center'
         }}
       >
-        <OrderedDeck compact={compact} />
+        <OrderedDeck compact={compact} nativeActions={mobile} />
       </UiEntity>
 
       <UiEntity
@@ -228,7 +240,7 @@ export function MatchHud() {
           positionType: 'absolute',
           position: { bottom: edge, left: '50%' },
           margin: { left: -layout.passWidth / 2 },
-          display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
+          display: mobile || state.phase === 'TAKEOVER' ? 'none' : 'flex',
 
           width: layout.passWidth,
           height: 148,
@@ -297,20 +309,52 @@ export function MatchHud() {
         )}
       </UiEntity>
 
+      {mobile && inLiveRound && (
+        <UiEntity
+          uiTransform={{
+            positionType: 'absolute',
+            position: { left: '50%', bottom: 20 },
+            margin: { left: -160 },
+            width: 320,
+            pointerFilter: 'none',
+            alignItems: 'center',
+            flexDirection: 'column'
+          }}
+        >
+          {effect ? <Label value={effect} fontSize={16} color={UI_COLORS.warning} /> : null}
+          {state.isLocalHolder && (
+            <Label
+              value={
+                state.passPending
+                  ? 'THROWING…'
+                  : state.heldAlien?.inTransit
+                    ? 'ALIEN ARRIVING'
+                    : state.canLocalPass
+                      ? 'THROW READY'
+                      : 'MOVE CLOSER TO THROW'
+              }
+              fontSize={16}
+              color={state.canLocalPass ? UI_COLORS.alien : UI_COLORS.white}
+            />
+          )}
+        </UiEntity>
+      )}
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: edge + (layout.stacked ? 174 : 24), right: edge },
-          display: state.phase === 'TAKEOVER' ? 'none' : 'flex',
+          position: mobile ? { top: 197, right: edge } : { bottom: edge + (layout.stacked ? 174 : 24), right: edge },
+          display: state.phase === 'TAKEOVER' || (mobile && !inLiveRound) ? 'none' : 'flex',
 
-          width: Math.round(layout.wingWidth * 1.1),
-          height: 145,
+          width: mobile ? 178 : Math.round(layout.wingWidth * 1.1),
+          height: mobile ? 72 : 145,
           flexDirection: 'column',
           justifyContent: 'flex-end',
           alignItems: 'center'
         }}
       >
-        <Label value="QUICK REACTIONS" fontSize={compact ? 9 : UI_TYPE.caption} color={UI_COLORS.textMuted} />
+        {!mobile && (
+          <Label value="QUICK REACTIONS" fontSize={compact ? 9 : UI_TYPE.caption} color={UI_COLORS.textMuted} />
+        )}
         <UiEntity
           uiTransform={{
             width: '100%',

@@ -70,12 +70,6 @@ export function syncMatchStateToUi(state: Readonly<MatchSnapshot>) {
       }
       return []
     })
-  const seatPassCues = state.events
-    .filter((event) => event.kind === 'PASS' && state.now - event.at <= 1)
-    .flatMap((event) => {
-      const seatId = event.path[0]
-      return seatId === undefined ? [] : [{ sequence: event.sequence, seatId }]
-    })
   const serverReactions = mergeSeatReactions(
     state.reactions,
     state.now,
@@ -106,7 +100,6 @@ export function syncMatchStateToUi(state: Readonly<MatchSnapshot>) {
     aliens,
     seatReactions: serverReactions,
     seatNotices,
-    seatPassCues,
     powerActivations: state.events
       .filter((event) => event.kind === 'CARD' && event.cardType && state.now - event.at <= 2)
       .map((event) => ({

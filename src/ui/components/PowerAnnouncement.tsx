@@ -34,7 +34,8 @@ export function PowerAnnouncement() {
     <UiEntity
       uiTransform={{
         positionType: 'absolute',
-        position: { right: layout.right + (1 - enter) * 8, top: layout.top },
+        position: mobile ? { left: '50%', top: 89 } : { right: layout.right + (1 - enter) * 8, top: layout.top },
+        margin: mobile ? { left: -layout.width / 2 } : undefined,
         width: layout.width,
         height: layout.height,
         opacity: visibility,

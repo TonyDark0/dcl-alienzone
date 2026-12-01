@@ -59,9 +59,12 @@ it('skins the carrier body and yellow silhouette with one animated skeleton', ()
       expect(outline.material).toBe(1)
       expect(outline.attributes.JOINTS_0).toBe(body.attributes.JOINTS_0)
       expect(outline.attributes.WEIGHTS_0).toBe(body.attributes.WEIGHTS_0)
-      expect(glb.animations.map((clip: { name: string }) => clip.name)).toEqual(
-        expect.arrayContaining(['AST_RUNNING', 'AST_RUNNING_ALIEN', 'AST_HOLD_SAFE', 'AST_PASS', 'AST_TAKEOVER'])
-      )
+      expect(glb.animations.map((clip: { name: string }) => clip.name).sort()).toEqual([
+        'AST_IDLE_STANDING',
+        'AST_RUNNING',
+        'AST_RUNNING_ALIEN',
+        'AST_TAKEOVER'
+      ])
     }
   }
 })

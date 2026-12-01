@@ -2,20 +2,18 @@
 
 ## Astronauts
 
-The arena uses eight suit GLBs, eight carrier variants and three material-effect GLBs. All 19 exports have the same six clips.
+The arena uses eight suit GLBs, eight carrier variants and three material-effect GLBs. All 19 exports have the same four clips.
 
-| Clip              | Arena use                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| AST_IDLE_STANDING | Standing idle for entry and ordinary stops.                                                       |
-| AST_RUNNING       | In-place running loop.                                                                            |
-| AST_RUNNING_ALIEN | In-place running loop with both hands on the alien. A stationary carrier holds its current phase. |
-| AST_HOLD_SAFE     | Registered authored holding pose. Preserve it in variant exports.                                 |
-| AST_PASS          | A 0.4-second one-shot from the accepted pass cue.                                                 |
-| AST_TAKEOVER      | Attack reaction, played at 2× during the cinematic.                                               |
+| Clip              | Arena use                                                                         |
+| ----------------- | --------------------------------------------------------------------------------- |
+| AST_IDLE_STANDING | Standing idle for entry and ordinary stops.                                       |
+| AST_RUNNING       | In-place running loop.                                                            |
+| AST_RUNNING_ALIEN | Carrying loop. A stationary carrier keeps the active carrying pose at zero speed. |
+| AST_TAKEOVER      | Grounded attack reaction. Run at 2×, then hold before the cycle repeats.          |
 
-AST_IDLE_SEATED and AST_SIT_DOWN belong to the archived seated prototype. They are absent from all current suit GLBs. Chairs stay outside the active arena.
+The four legacy seated and low-pose clips (AST_IDLE_SEATED, AST_SIT_DOWN, AST_HOLD_SAFE and AST_PASS) are excluded from all current suit GLBs. Throws use the Riftling flight and the thrower returns to locomotion.
 
-Freeze and Turbo change the rate of the selected running loop. Carrier outlines, freezing and local invisibility swap skinned GLBs with the same rig and clip names. Appearance swaps must preserve the active pose and animation timing.
+Freeze and Turbo change the rate of the selected running loop. Carrier outlines, freezing and local invisibility swap skinned GLBs with the same rig and clip names. Reapply the current animation state after a replacement GLB loads. Mobile marks the carrier at their feet, so ordinary passes keep the same suit GLB.
 
 ## Riftling
 

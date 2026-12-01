@@ -9,6 +9,7 @@ import {
   UiCanvasInformation
 } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
+import { isMobile } from '@dcl/sdk/platform'
 
 import { CHASE_CONFIG } from '../game/rules/chase'
 import { clearOfProps } from '../game/rules/shipGeometry'
@@ -48,8 +49,7 @@ let introElapsed = 0
 let introMatchId: string | null = null
 
 function normalLens(): number {
-  const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
-  return globalDronePose((canvas?.width ?? 1920) / Math.max(1, canvas?.height ?? 1080)).fov
+  return currentNormalPose().fov
 }
 
 function cloneVector(value: Vector3): Vector3 {
@@ -78,7 +78,7 @@ function currentNormalPose() {
   // Consume the same numerical pose just written by actors, including the owner's
   // invisible silhouette. No second smoothing stage or renderer feedback lag.
   const pose = player ? (getRenderedSeatPose(state.localSeatId!) ?? player) : null
-  return pose ? trackedDronePose(pose, aspect) : globalDronePose(aspect)
+  return pose ? trackedDronePose(pose, aspect, isMobile()) : globalDronePose(aspect)
 }
 
 function currentNormalPosition(): Vector3 {
@@ -135,14 +135,20 @@ function takeoverPose(seatId: SeatId): { position: Vector3; target: Vector3 } {
   const victim = getSeatWorldPosition(seatId)
   const yaw = getUiState().arena?.players[seatId]?.yaw ?? 0
   const target = Vector3.create(victim.x - Math.sin(yaw) * 0.27, victim.y + 0.5, victim.z - Math.cos(yaw) * 0.27)
-  for (const angle of [Math.PI, 2.88, -2.88, 2.45, -2.45]) {
+  const mobile = isMobile()
+  const distance = mobile ? 1.95 : 2.35
+  const angles = mobile
+    ? [Math.PI, 2.88, -2.88, 2.45, -2.45, Math.PI / 2, -Math.PI / 2]
+    : [Math.PI, 2.88, -2.88, 2.45, -2.45]
+  for (const angle of angles) {
     const dx = Math.sin(yaw + angle),
       dz = Math.cos(yaw + angle)
-    const x = target.x + 2.35 * dx,
-      z = target.z + 2.35 * dz
+    const x = target.x + distance * dx,
+      z = target.z + distance * dz
     if (x < CHASE_CONFIG.minX || x > CHASE_CONFIG.maxX || z < CHASE_CONFIG.minZ || z > CHASE_CONFIG.maxZ) continue
-    if ([0.5, 1, 1.5, 2, 2.35].every((d) => clearOfProps(target.x + d * dx, target.z + d * dz, 0.2)))
-      return { position: Vector3.create(x, victim.y + 1.3, z), target }
+    const samples = mobile ? [0.5, 1, 1.5, distance] : [0.5, 1, 1.5, 2, distance]
+    if (samples.every((d) => clearOfProps(target.x + d * dx, target.z + d * dz, 0.2)))
+      return { position: Vector3.create(x, victim.y + (mobile ? 1.65 : 1.3), z), target }
   }
   return { position: Vector3.create(target.x, victim.y + 2.35, target.z - 0.35), target }
 }

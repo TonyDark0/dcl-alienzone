@@ -3,13 +3,17 @@ import {
   AvatarModifierType,
   engine,
   Entity,
+  InputAction,
   InputModifier,
+  LightSource,
   MeshRenderer,
   Material,
   TouchScreenControls,
   Transform
 } from '@dcl/sdk/ecs'
-import { Vector3, Color4 } from '@dcl/sdk/math'
+import { Vector3, Color3, Color4 } from '@dcl/sdk/math'
+import { isMobile } from '@dcl/sdk/platform'
+import { TUTORIAL_ICONS } from '../config/uiAssets'
 
 import type { MatchPhase } from '../game/model/types'
 import { clearArenaActors, createArenaActors, updateArenaActors } from '../presentation/arenaActors'
@@ -27,6 +31,38 @@ const ARENA_PHASES: MatchPhase[] = [
   'TAKEOVER',
   'ROUND_RESULT'
 ]
+
+const gamepadActions = [
+  InputAction.IA_POINTER,
+  InputAction.IA_PRIMARY,
+  InputAction.IA_SECONDARY,
+  InputAction.IA_JUMP,
+  InputAction.IA_ACTION_3,
+  InputAction.IA_ACTION_4,
+  InputAction.IA_ACTION_5,
+  InputAction.IA_ACTION_6
+]
+let touchControlsVisible = false
+let mobileFill: Entity | null = null
+
+function setTouchControls(visible: boolean) {
+  const touchInputs = gamepadActions.map((inputAction) => {
+    const icon =
+      inputAction === InputAction.IA_PRIMARY
+        ? TUTORIAL_ICONS.throw
+        : inputAction === InputAction.IA_SECONDARY
+          ? TUTORIAL_ICONS.deck
+          : undefined
+    return { inputAction, hide: !visible || !icon, icon: icon ? Material.Texture.Common({ src: icon }) : undefined }
+  })
+  TouchScreenControls.createOrReplace(engine.RootEntity, {
+    touchInputs,
+    hideJoystick: !visible,
+    hideCrosshair: true,
+    mainAction: InputAction.IA_PRIMARY
+  })
+  touchControlsVisible = visible
+}
 
 let arenaRoot: Entity | null = null
 let currentMode: 'LOBBY' | 'MATCH' | null = null
@@ -55,10 +91,8 @@ export function setupSceneLifecycle() {
       disableGliding: true
     })
   })
-  TouchScreenControls.hideAll()
-  TouchScreenControls.showJoystick()
-  TouchScreenControls.hideCrosshair()
-  // A black enclosure around the original room masks the native sky and ground.
+  setTouchControls(false)
+  // Mask the native sky and ground outside the ship.
   for (const [x, y, z, w, h, d] of [
     [24, 0.012, 16, 47.98, 0.02, 31.98],
     [24, 28, 16, 47.98, 0.02, 31.98],
@@ -70,13 +104,43 @@ export function setupSceneLifecycle() {
     const surface = engine.addEntity()
     Transform.create(surface, { position: Vector3.create(x, y, z), scale: Vector3.create(w, h, d) })
     MeshRenderer.setBox(surface)
-    Material.setBasicMaterial(surface, { diffuseColor: Color4.create(0, 0, 0, 1) })
+    Material.setBasicMaterial(surface, {
+      diffuseColor: isMobile() ? Color4.create(0.025, 0.05, 0.09, 1) : Color4.Black()
+    })
   }
   createAvatarHideArea()
 }
 
 export function updateSceneLifecycle(phase: MatchPhase, deltaSeconds: number) {
+  const state = getUiState()
+  const mobile = isMobile()
+  const touchVisible = mobile && phase === 'HOLDING' && state.localSeatId !== null
+  if (touchVisible !== touchControlsVisible) setTouchControls(touchVisible)
   const matchActive = ARENA_PHASES.includes(phase)
+  if (mobile && matchActive) {
+    if (mobileFill === null) {
+      mobileFill = engine.addEntity()
+      Transform.create(mobileFill, { position: Vector3.create(16, 4.5, 16) })
+      LightSource.create(mobileFill, {
+        type: LightSource.Type.Point({}),
+        color: Color3.create(0.86, 0.92, 1),
+        intensity: 2_500,
+        range: 14,
+        shadow: false
+      })
+    }
+    const focusSeat = phase === 'TAKEOVER' ? state.takeoverVictimSeatId : state.localSeatId
+    const focus = focusSeat === null ? undefined : state.arena?.players[focusSeat]
+    if (focus) {
+      const at = Transform.get(mobileFill).position
+      if (Math.hypot(focus.x - at.x, focus.z - at.z) >= 0.65) {
+        Transform.getMutable(mobileFill).position = Vector3.create(focus.x, 4.5, focus.z)
+      }
+    }
+  } else if (mobileFill !== null) {
+    engine.removeEntity(mobileFill)
+    mobileFill = null
+  }
   // Engage the gameplay camera behind the opaque three-second countdown so
   // the room is revealed from its final pose with no visible camera move.
   setOrbitCameraActive(phase === 'COUNTDOWN' || matchActive)
@@ -92,8 +156,7 @@ export function updateSceneLifecycle(phase: MatchPhase, deltaSeconds: number) {
         state.takeoverVictimSeatId,
         state.seats,
         state.seatReactions,
-        state.seatNotices,
-        state.seatPassCues
+        state.seatNotices
       )
     }
     return
@@ -115,8 +178,7 @@ export function updateSceneLifecycle(phase: MatchPhase, deltaSeconds: number) {
       state.takeoverVictimSeatId,
       state.seats,
       state.seatReactions,
-      state.seatNotices,
-      state.seatPassCues
+      state.seatNotices
     )
     return
   }

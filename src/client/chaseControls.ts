@@ -1,4 +1,5 @@
 import { engine, inputSystem, InputAction, PointerEventType } from '@dcl/sdk/ecs'
+import { isMobile } from '@dcl/sdk/platform'
 import { getUiState } from '../ui/state/uiState'
 import { requestMove, requestPass, requestCurrentCard } from './gameClient'
 
@@ -21,7 +22,8 @@ export function setupChaseControls() {
         Number(inputSystem.isPressed(InputAction.IA_FORWARD)) - Number(inputSystem.isPressed(InputAction.IA_BACKWARD))
       const forward = Math.min(1, Math.hypot(x, z))
       const yaw = forward > 0 ? Math.atan2(x, z) : lastYaw
-      if (inputSystem.isTriggered(InputAction.IA_JUMP, PointerEventType.PET_DOWN)) requestPass()
+      const throwAction = isMobile() ? InputAction.IA_PRIMARY : InputAction.IA_JUMP
+      if (inputSystem.isTriggered(throwAction, PointerEventType.PET_DOWN)) requestPass()
       if (inputSystem.isTriggered(InputAction.IA_SECONDARY, PointerEventType.PET_DOWN)) requestCurrentCard()
       elapsed += Math.max(0, dt)
       const aimChanged = Math.abs(Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw))) > 0.025

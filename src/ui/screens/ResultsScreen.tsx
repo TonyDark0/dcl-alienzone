@@ -1,6 +1,7 @@
 import { rankMatchSeats } from '../../game/rules/matchRanking'
 import { goalLabel } from '../../game/rules/progression'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
+import { isMobile } from '@dcl/sdk/platform'
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
 
 import { ActionButton } from '../components/ActionButton'
@@ -19,6 +20,7 @@ export function ResultsScreen() {
   const state = getUiState()
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
   const compact = (canvas?.height ?? 720) <= 800 || (canvas?.width ?? 1920) < (canvas?.height ?? 1080)
+  const mobile = isMobile()
   const ranking = rankMatchSeats(state.seats)
   const localResult = ranking.find((entry) => entry.seat.isLocal)
   const rankedSeats = ranking.slice(0, 4)
@@ -59,7 +61,7 @@ export function ResultsScreen() {
           maxWidth: 720,
           height: compact ? '88%' : '72%',
           maxHeight: 620,
-          opacity: motion.opacity * (reveal ? 1 - 0.55 * fade : 1),
+          opacity: motion.opacity * (reveal ? 1 - (mobile ? 0.22 : 0.42) * fade : 1),
           position: { top: motion.offset },
           padding: compact ? UI_SPACING.lg : UI_SPACING.xl,
           flexDirection: 'column'
@@ -201,7 +203,7 @@ export function ResultsScreen() {
             zIndex: 5,
             opacity: fade
           }}
-          uiBackground={{ color: UI_COLORS.scrim }}
+          uiBackground={mobile ? undefined : { color: UI_COLORS.scrim }}
           onMouseDown={() => undefined}
         >
           <UiEntity

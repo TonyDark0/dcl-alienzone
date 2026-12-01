@@ -106,13 +106,13 @@ On a first-week return, you recognize the player who caught you near the cargo. 
 
 ## 6. Mobile-First
 
-| Action                        | Touch                                      | Desktop                             |
-| ----------------------------- | ------------------------------------------ | ----------------------------------- |
-| Move                          | Joystick                                   | WASD                                |
-| Throw                         | Throw Alien                                | Space                               |
-| Select, reorder and use cards | Tap a slot or the ready card               | Pointer or F for the ready card     |
-| Collect and contain           | Walk over pickups and tap takeover targets | Walk over pickups and click targets |
-| Rematch                       | Tap Rematch                                | Click Rematch                       |
+| Action                        | Touch                                                                              | Desktop                             |
+| ----------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------- |
+| Move                          | Native joystick on the left                                                        | WASD                                |
+| Throw                         | Native throw button on the right                                                   | Space                               |
+| Select, reorder and use cards | Tap a slot to prepare or reorder. Use the native card button on the right in play. | Pointer or F for the ready card     |
+| Collect and contain           | Walk over pickups and tap takeover targets                                         | Walk over pickups and click targets |
+| Rematch                       | Tap Rematch                                                                        | Click Rematch                       |
 
 **UI plan.** Keep the fuse above the chase, the throw control within thumb reach and card details short. Test that controls clear native Explorer overlays.
 

@@ -506,7 +506,13 @@ export function LobbyScreen() {
           <MatchLoadoutEditor
             profile={state.progress?.profile}
             compact={compact || isMobile()}
-            viewport={{ width: canvas?.width ?? 1920, height: canvas?.height ?? 1080, mobile: isMobile() }}
+            viewport={{
+              width: canvas?.width ?? 1920,
+              height: canvas?.height ?? 1080,
+              mobile: isMobile(),
+              insetWidth: (canvas?.screenInsetArea?.left ?? 0) + (canvas?.screenInsetArea?.right ?? 0),
+              insetHeight: (canvas?.screenInsetArea?.top ?? 0) + (canvas?.screenInsetArea?.bottom ?? 0)
+            }}
             onBack={() => {
               lobbyPage = 'HOME'
             }}

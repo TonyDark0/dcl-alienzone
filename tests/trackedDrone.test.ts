@@ -3,6 +3,19 @@ import { CHASE_CONFIG } from '../src/game/rules/chase'
 import { globalDronePose, trackedDronePose } from '../src/presentation/chaseCameraMath'
 
 describe('player-centered drone framing', () => {
+  it('zooms on a landscape phone and keeps wall framing near the local astronaut', () => {
+    const aspect = 1600 / 739
+    const edge = { x: CHASE_CONFIG.minX, z: CHASE_CONFIG.minZ }
+    const phone = trackedDronePose(edge, aspect, true)
+    const desktop = trackedDronePose(edge, aspect)
+    expect(phone.position.y - phone.target.y).toBeLessThan((desktop.position.y - desktop.target.y) * 0.7)
+    expect(phone.fov).toBeLessThan(desktop.fov)
+    expect(phone.target.x - edge.x).toBeCloseTo(1.68)
+    expect(phone.target.z - edge.z).toBeCloseTo(1.68)
+    expect(phone.position.z).toBeGreaterThan(0.25)
+    const middle = trackedDronePose({ x: 16, z: 16 }, aspect, true)
+    expect(middle.target).toEqual({ x: 16, y: 0.9, z: 16 })
+  })
   it('is 10% closer without widening the lens to cancel the zoom', () => {
     const old = globalDronePose(),
       next = trackedDronePose({ x: 16, z: 16 })

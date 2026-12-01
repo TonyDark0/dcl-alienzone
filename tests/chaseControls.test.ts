@@ -54,6 +54,18 @@ beforeEach(() => {
   setupChaseControls()
 })
 describe('running input intent stream', () => {
+  it('routes the native mobile throw and card buttons through the existing actions', () => {
+    fixture.mobile = true
+    fixture.triggered.add('E')
+    fixture.triggered.add('F')
+    fixture.tick(0.016)
+    expect(fixture.throw).toHaveBeenCalledTimes(1)
+    expect(fixture.activate).toHaveBeenCalledTimes(1)
+    fixture.triggered.delete('E')
+    fixture.triggered.add('SPACE')
+    fixture.tick(0.016)
+    expect(fixture.throw).toHaveBeenCalledTimes(1)
+  })
   it('sends key changes and release immediately, without coordinates or a score', () => {
     fixture.pressed.add('W')
     fixture.tick(0.016)

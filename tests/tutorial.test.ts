@@ -39,8 +39,8 @@ describe('illustrated Objective tutorial', () => {
   it('shows Space and F only on desktop; mobile has explicit touch instructions', () => {
     expect(render(0).some((n) => n.props.value === 'SPACE · THROW')).toBe(true)
     expect(render(1).some((n) => n.props.value === 'F · ACTIVATE')).toBe(true)
-    expect(render(0, true).some((n) => n.props.value === 'TAP THROW ALIEN')).toBe(true)
-    expect(render(1, true).some((n) => n.props.value === 'TAP THE READY CARD')).toBe(true)
+    expect(render(0, true).some((n) => n.props.value === 'RIGHT-SIDE THROW BUTTON')).toBe(true)
+    expect(render(1, true).some((n) => n.props.value === 'RIGHT-SIDE CARD BUTTON')).toBe(true)
     expect(render(0, true).some((n) => String(n.props.value).includes('SPACE'))).toBe(false)
   })
   it('uses six distinct 256px alpha PNGs with exact-case paths and a small download budget', () => {

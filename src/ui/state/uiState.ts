@@ -58,11 +58,6 @@ export interface UiSeatNotice {
   source?: 'COIN'
 }
 
-export interface UiSeatPassCue {
-  sequence: number
-  seatId: SeatId
-}
-
 export interface UiLeaderboardEntry {
   displayName: string
   bestHeat: number
@@ -88,7 +83,6 @@ export interface AlienzoneUiState {
   aliens: UiAlienView[]
   seatReactions: UiSeatReaction[]
   seatNotices: UiSeatNotice[]
-  seatPassCues: UiSeatPassCue[]
   powerActivations: Array<{ sequence: number; type: CardType; playerName: string }>
   passPending: boolean
   cards: UiCardView[]
@@ -143,7 +137,6 @@ function createLabState(): AlienzoneUiState {
     aliens: [],
     seatReactions: [],
     seatNotices: [],
-    seatPassCues: [],
     powerActivations: [],
     passPending: false,
     cards: [],

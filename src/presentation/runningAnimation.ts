@@ -17,7 +17,12 @@ export function runningAnimation(
   movementMultiplier?: number
 ) {
   if (state === 'IDLE' || state === 'FROZEN') {
-    return { clip: holding ? 'AST_HOLD_SAFE' : 'AST_IDLE_STANDING', speed: 1, loop: true, fallback: false }
+    return {
+      clip: holding ? 'AST_RUNNING_ALIEN' : 'AST_IDLE_STANDING',
+      speed: holding ? 0 : 1,
+      loop: true,
+      fallback: false
+    }
   }
   const carrying = holding || state === 'RUN_HOLDING'
   const desired = carrying ? RUNNING_CLIPS.RUN_HOLDING : RUNNING_CLIPS[state]

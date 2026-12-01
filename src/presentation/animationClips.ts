@@ -1,23 +1,3 @@
-// Verified against the exported animation input accessors in all eight variants.
-export const ASTRONAUT_CLIP_SECONDS = {
-  AST_PASS: 0.4
-} as const
-
-export const ASTRONAUT_CLIPS = {
-  idleStanding: 'AST_IDLE_STANDING',
-  receiveLeft: 'AST_RECEIVE_LEFT',
-  receiveRight: 'AST_RECEIVE_RIGHT',
-  holdSafe: 'AST_HOLD_SAFE',
-  holdDanger: 'AST_HOLD_DANGER',
-  holdCritical: 'AST_HOLD_CRITICAL',
-  passLeft: 'AST_PASS_LEFT',
-  passRight: 'AST_PASS_RIGHT',
-  playCard: 'AST_PLAY_CARD',
-  defend: 'AST_DEFEND',
-  takeover: 'AST_TAKEOVER',
-  victory: 'AST_VICTORY'
-} as const
-
 export const ALIEN_CLIPS = {
   hatchExit: 'ALN_HATCH_EXIT',
   idle: 'ALN_IDLE_CUTE',

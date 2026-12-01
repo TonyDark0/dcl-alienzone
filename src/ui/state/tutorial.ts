@@ -16,14 +16,14 @@ export const OBJECTIVE_STEPS = [
     title: 'GET CLOSE & THROW',
     icon: TUTORIAL_ICONS.throw,
     desktop: 'SPACE · THROW',
-    touch: 'TAP THROW ALIEN',
+    touch: 'RIGHT-SIDE THROW BUTTON',
     description: 'Get within range. Throw when the button lights up.'
   },
   {
     title: 'PREPARE & PLAY CARDS',
     icon: TUTORIAL_ICONS.deck,
     desktop: 'F · ACTIVATE',
-    touch: 'TAP THE READY CARD',
+    touch: 'RIGHT-SIDE CARD BUTTON',
     description: 'Pack three cards per round. Play them in order.'
   },
   {

@@ -16,11 +16,11 @@ DCL Alien Zone is a fast social survival game for **1–8 players** in Decentral
 2. **Run, collect and pass.** Grab coins to score. If you carry the alien, get close to a crewmate and throw it before the countdown expires.
 3. **Contain the attack.** When the timer runs out, the alien attacks its current host. Hit three of the five targets for a bonus point. The highest score after three rounds wins.
 
-| Action             | Desktop | Touch        |
-| ------------------ | ------- | ------------ |
-| Move               | WASD    | Joystick     |
-| Pass the alien     | Space   | Throw Alien  |
-| Use the ready card | F       | Tap the card |
+| Action             | Desktop | Touch                            |
+| ------------------ | ------- | -------------------------------- |
+| Move               | WASD    | Native joystick on the left      |
+| Pass the alien     | Space   | Native throw button on the right |
+| Use the ready card | F       | Native card button on the right  |
 
 ## Come back for a different match
 

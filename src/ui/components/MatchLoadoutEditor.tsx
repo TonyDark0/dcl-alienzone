@@ -91,11 +91,18 @@ export function MatchLoadoutEditor({
 }: {
   compact: boolean
   profile?: ProgressionProfile
-  viewport?: { width: number; height: number; mobile: boolean }
+  viewport?: { width: number; height: number; mobile: boolean; insetWidth?: number; insetHeight?: number }
   onBack: () => void
   onConfirm: (plan: MatchLoadout) => void
 }) {
-  const layout = loadoutLayout(viewport.width, viewport.height, viewport.mobile, compact)
+  const layout = loadoutLayout(
+    viewport.width,
+    viewport.height,
+    viewport.mobile,
+    compact,
+    viewport.insetWidth,
+    viewport.insetHeight
+  )
   const u = (value: number) => value * layout.density
   const selectedType = draft.plan[draft.round][draft.slot]
   const preview = CHASE_CARD_DETAILS[previewType]

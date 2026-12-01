@@ -44,10 +44,17 @@ export function globalDronePose(aspect = 16 / 9) {
 /** Track the displayed astronaut, not its facing: WASD stays screen-relative.
  * Keep the old lens so moving 10% closer is a real zoom, not cancelled by fitting
  * the whole arena again. The far edge can now leave the player's view. */
-export function trackedDronePose(player: { x: number; z: number }, aspect = 16 / 9) {
+export function trackedDronePose(player: { x: number; z: number }, aspect = 16 / 9, mobile = false) {
   const reference = globalDronePose(aspect)
-  const height = reference.position.y * 0.9
-  const target = { x: player.x, y: 0.9, z: player.z }
+  const height = mobile ? 9.6 : reference.position.y * 0.9
+  // Move the framing slightly into the ship near walls while keeping the drone heading fixed.
+  const nudge = (coordinate: number, min: number, max: number) =>
+    Math.max(min + 3, Math.min(max - 3, coordinate)) * 0.56 + coordinate * 0.44
+  const target = {
+    x: mobile ? nudge(player.x, CHASE_CONFIG.minX, CHASE_CONFIG.maxX) : player.x,
+    y: 0.9,
+    z: mobile ? nudge(player.z, CHASE_CONFIG.minZ, CHASE_CONFIG.maxZ) : player.z
+  }
   return {
     position: {
       x: target.x,
@@ -57,7 +64,7 @@ export function trackedDronePose(player: { x: number; z: number }, aspect = 16 /
       z: Math.max(0.25, target.z - height / Math.tan(Math.PI / 3))
     },
     target,
-    fov: reference.fov
+    fov: mobile ? (aspect < 1.25 ? 56 : 48) : reference.fov
   }
 }
 

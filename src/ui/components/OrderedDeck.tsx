@@ -13,7 +13,15 @@ let deckOpen = false
 let deckMatchId = ''
 
 /** One queue, one ready slot. Reordering never pauses the authoritative match. */
-export function OrderedDeck({ compact = false, setup = false }: { compact?: boolean; setup?: boolean }) {
+export function OrderedDeck({
+  compact = false,
+  setup = false,
+  nativeActions = false
+}: {
+  compact?: boolean
+  setup?: boolean
+  nativeActions?: boolean
+}) {
   const state = getUiState()
   if (deckMatchId !== state.matchId) {
     deckMatchId = state.matchId
@@ -42,7 +50,13 @@ export function OrderedDeck({ compact = false, setup = false }: { compact?: bool
       uiTransform={
         setup
           ? { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }
-          : { width: 160, height: 224, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' }
+          : {
+              width: 160,
+              height: nativeActions ? 104 : 224,
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'flex-end'
+            }
       }
     >
       {!setup ? (
@@ -51,7 +65,7 @@ export function OrderedDeck({ compact = false, setup = false }: { compact?: bool
             label="ORDER DECK ↑"
             tone="secondary"
             width={160}
-            height={52}
+            height={nativeActions ? 42 : 52}
             fontSize={14}
             disabled={!live}
             interactionId="order-deck-open"
@@ -60,7 +74,17 @@ export function OrderedDeck({ compact = false, setup = false }: { compact?: bool
               deckOpen = !deckOpen
             }}
           />
-          {current ? (
+          {nativeActions ? (
+            <Label
+              value={
+                current ? current.name + (cooldown > 0 ? ' · ' + Math.ceil(cooldown) + 's' : ' · READY') : 'DECK EMPTY'
+              }
+              fontSize={16}
+              color={current && cooldown === 0 ? UI_COLORS.white : UI_COLORS.textMuted}
+              textAlign="middle-center"
+              uiTransform={{ width: 178, height: 40 }}
+            />
+          ) : current ? (
             <CardTile
               card={current}
               mini
@@ -88,7 +112,9 @@ export function OrderedDeck({ compact = false, setup = false }: { compact?: bool
               ? { width, padding: 24, flexDirection: 'column', pointerFilter: 'block', opacity: motion.opacity }
               : {
                   positionType: 'absolute',
-                  position: { right: 0, bottom: 236 - motion.offset },
+                  position: nativeActions
+                    ? { right: 190, top: 100 + motion.offset }
+                    : { right: 0, bottom: 236 - motion.offset },
                   width,
                   padding: 24,
                   flexDirection: 'column',
@@ -133,7 +159,7 @@ export function OrderedDeck({ compact = false, setup = false }: { compact?: bool
           <UiEntity
             uiTransform={{
               width: '100%',
-              height: compact ? 310 : 330,
+              height: nativeActions ? 238 : compact ? 310 : 330,
               flexShrink: 0,
               overflow: 'hidden',
               flexDirection: 'row',
@@ -165,13 +191,15 @@ export function OrderedDeck({ compact = false, setup = false }: { compact?: bool
                   interactionId={`queue-card:${card.id}`}
                   onPress={() => choose(card.id)}
                 />
-                <Label
-                  value={card.description}
-                  fontSize={13}
-                  color={UI_COLORS.textMuted}
-                  textAlign="middle-center"
-                  uiTransform={{ width: '100%', height: 80 }}
-                />
+                {!nativeActions && (
+                  <Label
+                    value={card.description}
+                    fontSize={13}
+                    color={UI_COLORS.textMuted}
+                    textAlign="middle-center"
+                    uiTransform={{ width: '100%', height: 80 }}
+                  />
+                )}
                 <UiEntity
                   uiTransform={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between', height: 56 }}
                 >

@@ -19,7 +19,8 @@ export function openProgress() {
 }
 export function ProgressPanel({ compact, onBack }: { compact: boolean; onBack: () => void }) {
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
-  const { density } = loadoutLayout(canvas?.width ?? 1920, canvas?.height ?? 1080, isMobile(), compact)
+  const mobile = isMobile()
+  const { density } = loadoutLayout(canvas?.width ?? 1920, canvas?.height ?? 1080, mobile, compact)
   const u = (n: number) => Math.round(n * density)
   const cardHeight = u(compact ? 118 : 168)
   const cardWidth = Math.round(cardHeight * 0.78)
@@ -81,7 +82,8 @@ export function ProgressPanel({ compact, onBack }: { compact: boolean; onBack: (
               width: '92%',
               maxWidth: u(560),
               height: u(34),
-              margin: { bottom: u(16) },
+              flexShrink: 0,
+              margin: { bottom: u(mobile ? 22 : 16) },
               justifyContent: 'space-between'
             }}
           >
@@ -109,6 +111,7 @@ export function ProgressPanel({ compact, onBack }: { compact: boolean; onBack: (
               width: '94%',
               maxWidth: cardWidth * 3 + u(64),
               height: cardHeight,
+              flexShrink: 0,
               margin: { bottom: u(14) },
               alignItems: 'center',
               justifyContent: 'space-between'
