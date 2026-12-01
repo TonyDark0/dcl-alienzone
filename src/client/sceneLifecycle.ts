@@ -43,7 +43,7 @@ const gamepadActions = [
   InputAction.IA_ACTION_6
 ]
 let touchControlsVisible = false
-let mobileFill: Entity | null = null
+const mobileLights: Entity[] = []
 
 function setTouchControls(visible: boolean) {
   const touchInputs = gamepadActions.map((inputAction) => {
@@ -117,29 +117,24 @@ export function updateSceneLifecycle(phase: MatchPhase, deltaSeconds: number) {
   const touchVisible = mobile && phase === 'HOLDING' && state.localSeatId !== null
   if (touchVisible !== touchControlsVisible) setTouchControls(touchVisible)
   const matchActive = ARENA_PHASES.includes(phase)
-  if (mobile && matchActive) {
-    if (mobileFill === null) {
-      mobileFill = engine.addEntity()
-      Transform.create(mobileFill, { position: Vector3.create(16, 4.5, 16) })
-      LightSource.create(mobileFill, {
+  if (mobile && matchActive && mobileLights.length === 0) {
+    // Two broad, neutral fills keep both ends of the ship readable, including the
+    // edges of the overhead view. There are no per-frame light moves or shadows.
+    for (const x of [9, 23]) {
+      const fill = engine.addEntity()
+      Transform.create(fill, { position: Vector3.create(x, 7, 16) })
+      LightSource.create(fill, {
         type: LightSource.Type.Point({}),
-        color: Color3.create(0.86, 0.92, 1),
-        intensity: 2_500,
-        range: 14,
+        color: Color3.create(1, 0.98, 0.94),
+        intensity: 16_000,
+        range: 22,
         shadow: false
       })
+      mobileLights.push(fill)
     }
-    const focusSeat = phase === 'TAKEOVER' ? state.takeoverVictimSeatId : state.localSeatId
-    const focus = focusSeat === null ? undefined : state.arena?.players[focusSeat]
-    if (focus) {
-      const at = Transform.get(mobileFill).position
-      if (Math.hypot(focus.x - at.x, focus.z - at.z) >= 0.65) {
-        Transform.getMutable(mobileFill).position = Vector3.create(focus.x, 4.5, focus.z)
-      }
-    }
-  } else if (mobileFill !== null) {
-    engine.removeEntity(mobileFill)
-    mobileFill = null
+  } else if (!matchActive && mobileLights.length > 0) {
+    for (const light of mobileLights) engine.removeEntity(light)
+    mobileLights.length = 0
   }
   // Engage the gameplay camera behind the opaque three-second countdown so
   // the room is revealed from its final pose with no visible camera move.

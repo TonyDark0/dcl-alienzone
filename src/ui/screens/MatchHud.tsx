@@ -22,11 +22,12 @@ interface ReactionButtonProps {
   reaction: string
   image: string
   compact: boolean
+  size: number
   hasRightMargin: boolean
   onPress: () => void
 }
 
-function ReactionButton({ reaction, image, compact, hasRightMargin, onPress }: ReactionButtonProps) {
+function ReactionButton({ reaction, image, compact, size, hasRightMargin, onPress }: ReactionButtonProps) {
   const controlId = `reaction:${reaction}`
   const motion = getControlMotion(controlId)
 
@@ -34,7 +35,7 @@ function ReactionButton({ reaction, image, compact, hasRightMargin, onPress }: R
     <UiEntity
       uiTransform={{
         flexGrow: 1,
-        height: 101,
+        height: size,
         margin: { right: hasRightMargin ? 4 : 0 },
         justifyContent: 'center',
         alignItems: 'center',
@@ -53,7 +54,11 @@ function ReactionButton({ reaction, image, compact, hasRightMargin, onPress }: R
     >
       <SciFiSurface hover={motion.hover} press={motion.press} />
       <UiEntity
-        uiTransform={{ width: compact ? 70 : 79, height: compact ? 70 : 79, pointerFilter: 'none' }}
+        uiTransform={{
+          width: Math.min(size - 8, compact ? 70 : 79),
+          height: Math.min(size - 8, compact ? 70 : 79),
+          pointerFilter: 'none'
+        }}
         uiBackground={{
           texture: { src: image, wrapMode: 'clamp', filterMode: 'bi-linear' },
           textureMode: 'stretch'
@@ -92,7 +97,8 @@ export function MatchHud() {
   const edge = compact ? 12 : UI_SPACING.lg
   const directionLabel = state.direction === 1 ? '→' : '←'
   const visible = ['HOLDING', 'RESOLVING_CHAIN', 'TAKEOVER', 'ROUND_RESULT'].includes(state.phase)
-  const reactionSize = mobile ? 54 : 101
+  const reactionSize = mobile ? 66 : 101
+  const passWidth = mobile ? Math.min(layout.passWidth, layout.virtualWidth * 0.56) : layout.passWidth
   const inLiveRound = state.phase === 'HOLDING'
   const ranking = rankMatchSeats(state.seats)
   const localRank = ranking.find(({ seat }) => seat.isLocal)
@@ -227,7 +233,7 @@ export function MatchHud() {
           display: state.phase === 'TAKEOVER' || (mobile && !inLiveRound) ? 'none' : 'flex',
 
           width: mobile ? 178 : layout.wingWidth,
-          height: mobile ? 104 : compact ? 208 : 228,
+          height: mobile ? 196 : compact ? 208 : 228,
           alignItems: 'flex-end',
           justifyContent: 'center'
         }}
@@ -238,11 +244,10 @@ export function MatchHud() {
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: { bottom: edge, left: '50%' },
-          margin: { left: -layout.passWidth / 2 },
-          display: mobile || state.phase === 'TAKEOVER' ? 'none' : 'flex',
-
-          width: layout.passWidth,
+          position: { bottom: mobile ? 32 : edge, left: '50%' },
+          margin: { left: -passWidth / 2 },
+          display: state.phase === 'TAKEOVER' || (mobile && !inLiveRound) ? 'none' : 'flex',
+          width: passWidth,
           height: 148,
           flexDirection: 'column',
           justifyContent: 'flex-end',
@@ -279,21 +284,21 @@ export function MatchHud() {
                         ? `RETURN PROTECTED · ${Math.ceil(state.arena!.returnBlockedUntil! - estimatedNow)}s`
                         : 'MOVE CLOSER · 1.5m')
               }
-              width={layout.passWidth}
-              height={80}
-              fontSize={30}
+              width={passWidth}
+              height={mobile ? 64 : 80}
+              fontSize={mobile ? 23 : 30}
               disabled={!state.canLocalPass || state.passPending || state.phase !== 'HOLDING'}
               interactionId="match-throw"
               onPress={requestPass}
             />
-            <Label
-              value={
-                mobile ? 'JOYSTICK TO MOVE · TAP TO THROW / ACTIVATE' : 'WASD TO MOVE · SPACE TO THROW · F TO ACTIVATE'
-              }
-              fontSize={12}
-              color={UI_COLORS.textMuted}
-              uiTransform={{ height: 22 }}
-            />
+            {!mobile && (
+              <Label
+                value="WASD TO MOVE · SPACE TO THROW · F TO ACTIVATE"
+                fontSize={12}
+                color={UI_COLORS.textMuted}
+                uiTransform={{ height: 22 }}
+              />
+            )}
           </UiEntity>
         ) : (
           <ActionButton
@@ -309,43 +314,13 @@ export function MatchHud() {
         )}
       </UiEntity>
 
-      {mobile && inLiveRound && (
-        <UiEntity
-          uiTransform={{
-            positionType: 'absolute',
-            position: { left: '50%', bottom: 20 },
-            margin: { left: -160 },
-            width: 320,
-            pointerFilter: 'none',
-            alignItems: 'center',
-            flexDirection: 'column'
-          }}
-        >
-          {effect ? <Label value={effect} fontSize={16} color={UI_COLORS.warning} /> : null}
-          {state.isLocalHolder && (
-            <Label
-              value={
-                state.passPending
-                  ? 'THROWING…'
-                  : state.heldAlien?.inTransit
-                    ? 'ALIEN ARRIVING'
-                    : state.canLocalPass
-                      ? 'THROW READY'
-                      : 'MOVE CLOSER TO THROW'
-              }
-              fontSize={16}
-              color={state.canLocalPass ? UI_COLORS.alien : UI_COLORS.white}
-            />
-          )}
-        </UiEntity>
-      )}
       <UiEntity
         uiTransform={{
           positionType: 'absolute',
-          position: mobile ? { top: 197, right: edge } : { bottom: edge + (layout.stacked ? 174 : 24), right: edge },
+          position: mobile ? { top: 288, right: edge } : { bottom: edge + (layout.stacked ? 174 : 24), right: edge },
           display: state.phase === 'TAKEOVER' || (mobile && !inLiveRound) ? 'none' : 'flex',
 
-          width: mobile ? 178 : Math.round(layout.wingWidth * 1.1),
+          width: mobile ? 206 : Math.round(layout.wingWidth * 1.1),
           height: mobile ? 72 : 145,
           flexDirection: 'column',
           justifyContent: 'flex-end',
@@ -368,6 +343,7 @@ export function MatchHud() {
               reaction={reaction}
               image={image}
               compact={compact}
+              size={reactionSize}
               hasRightMargin={index < 2}
               onPress={() => sendReaction(reaction)}
             />

@@ -9,7 +9,7 @@ A matte, solid-color, low-poly spaceship interior compatible with the shared atl
 - Participants use a drone that follows their own displayed astronaut and aims at its torso (Y 0.9). Position and aim update together after actors, without a second follow delay or renderer Transform readback.
 - Keep a fixed world heading and nominal `60°` angle relative to the floor. The camera-to-target distance is 10% shorter than the former shared view (relative height 15.3m). Near the south edge, camera Z stays at least 0.25m inside the parcels, with a slightly steeper angle so the astronaut remains centered.
 - Retain the former viewport-aware lens instead of widening it to undo the zoom. The view follows the astronaut, so it no longer guarantees the entire 30×15m arena remains visible. Spectators keep the previous room-centered global pose. Native desktop/phone readability and edge checks remain required.
-- Mobile uses a lower tracking height with a narrower lens and nudges its framing into the room near walls. A shadowless fill follows the local astronaut or takeover victim.
+- Mobile uses a lower tracking height with a narrower lens and nudges its framing into the room near walls. Two broad, neutral, shadowless lights fill the ship during mobile matches.
 - No mouse orbit, free translation, zoom, pitch or UI arrow controls.
 - WASD and the native joystick move the astronaut. Space and F are the desktop actions. Mobile uses the native throw and card buttons on the right. Only the chase phase shows these buttons and the joystick.
 - The local suit close-up is prepared under countdown. At room reveal, show the assigned astronaut for 0.6s, then zoom out smoothly over 1.8s into the tracked view during the standing reveal, before deck setup and any fuse. Late joins use snapshot intro time; spectators retain the global view.
@@ -29,7 +29,7 @@ Takeover:
 1. Local POINTS and seat ranking.
 2. Round, danger and takeover count; no ring-direction arrow in running mode.
 3. One ready card and the ordered deck.
-4. Throw and card status during the chase. Desktop includes a large throw button. On mobile, the two native actions occupy the lower right and reactions and deck ordering remain above them.
+4. Throw and card status during the chase. The center throw control changes to yellow when a pass is available. Mobile also keeps both native actions at the lower right, with the current card and reactions above them.
 5. Optional quick reactions.
 
 ## Feedback

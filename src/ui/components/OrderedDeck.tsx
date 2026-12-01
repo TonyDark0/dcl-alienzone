@@ -52,7 +52,7 @@ export function OrderedDeck({
           ? { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }
           : {
               width: 160,
-              height: nativeActions ? 104 : 224,
+              height: nativeActions ? 196 : 224,
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'flex-end'
@@ -74,17 +74,7 @@ export function OrderedDeck({
               deckOpen = !deckOpen
             }}
           />
-          {nativeActions ? (
-            <Label
-              value={
-                current ? current.name + (cooldown > 0 ? ' · ' + Math.ceil(cooldown) + 's' : ' · READY') : 'DECK EMPTY'
-              }
-              fontSize={16}
-              color={current && cooldown === 0 ? UI_COLORS.white : UI_COLORS.textMuted}
-              textAlign="middle-center"
-              uiTransform={{ width: 178, height: 40 }}
-            />
-          ) : current ? (
+          {current ? (
             <CardTile
               card={current}
               mini
@@ -92,7 +82,8 @@ export function OrderedDeck({
               interactionId="current-card"
               stateLabel={cooldown > 0 ? `WAIT ${Math.ceil(cooldown)}s` : 'READY'}
               actionLabel={cooldown > 0 ? 'COOLDOWN' : isMobile() ? 'ACTIVATE' : 'F · ACTIVATE'}
-              interactionDisabled={!live || cooldown > 0}
+              passive={nativeActions}
+              interactionDisabled={!nativeActions && (!live || cooldown > 0)}
               onPress={() => requestCurrentCard()}
             />
           ) : (
