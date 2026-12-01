@@ -8,6 +8,8 @@ DCL Alien Zone is a fast social survival game for **1–8 players** in Decentral
 
 **[Play DCL Alien Zone in Decentraland](https://decentraland.org/jump?realm=alienzone.dcl.eth)**
 
+**[Watch the 30-second art and gameplay reel (MP4)](docs/media/dcl-alien-zone-reel.mp4?raw=true)**
+
 ![Illustrated opening scene showing the escaped Riftling aboard the ship](assets/Images/ui/story/breach.jpg)
 
 ## How to play
